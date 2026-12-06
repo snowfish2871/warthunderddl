@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>War Thunder CDK Workbench</title>
+<link rel="preload" href="fonts/youai-mushou-yuanti-M.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <header class="titlebar" id="titlebar">
+    <div class="tb-brand">
+      <div class="tb-mark"><span>WT</span></div>
+      <div><div class="tb-name" data-i18n="中文工作台">中文工作台</div><div class="tb-sub" id="tbSub">WAR THUNDER CDK · WORKBENCH 2.0</div></div>
+    </div>
+    <div class="tb-drag" id="tbDrag"></div>
+    <div class="tb-status"><span class="pulse" id="backendPulse"></span><span id="backendText">后端加载中…</span></div>
+    <div class="tb-actions">
+      <button class="tb-btn" id="winMin" title="最小化"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <button class="tb-btn" id="winMax" title="最大化 / 还原"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1.6"/></svg></button>
+      <button class="tb-btn close" id="winClose" title="关闭"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="nav-scroll" id="sidebarNav"></div>
+      <div class="side-card" id="sideCard"></div>
+      <div class="side-foot" id="sideFoot"></div>
+    </aside>
+    <main class="main"><div id="pageRoot"></div></main>
+  </div>
+  <div id="overlayRoot"></div>
+  <div id="toastRoot"></div>
+</div>
+<script src="js/core.js"></script>
+<script src="js/bridge.js"></script>
+<script src="js/pages.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

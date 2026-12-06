@@ -1,151 +1,388 @@
-# War Thunder CDK 中文工作台 2.0
+# War Thunder CDK 中文工作台 · WarThunderDDL
 
-> 用 C++/CLI + WebView2 重写的 War Thunder CDK 中文前端。  
-> 界面参考 WinUI 3 / Fluent Design，默认字体为「有爱魔兽圆体-M」。
+> 用 **C++/CLI + WebView2** 重写的 War Thunder CDK 中文工作台。  
+> 界面参考 **WinUI 3 / Fluent Design**，默认字体为「有爱魔兽圆体-M」。
 
-本工具把旧版 C# 工作台的全部功能重新实现，并补充了更完整的资产浏览、Blender / UE5 导出、游戏内数值与弹药查询。
+[![GitHub](https://img.shields.io/badge/GitHub-snowfish2871%2Fwarthunderddl-181717?logo=github)](https://github.com/snowfish2871/warthunderddl)
+[![Release](https://img.shields.io/badge/Release-v2.0.3-4f8cff)](https://github.com/snowfish2871/warthunderddl/releases)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-3da639)](LICENSE)
+[![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
+[![WebView2](https://img.shields.io/badge/WebView2-Edge-0f6cbd?logo=microsoftedge)](https://developer.microsoft.com/microsoft-edge/webview2/)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D4?logo=windows)](https://www.microsoft.com/windows)
 
-## 功能总览
+**仓库地址**：<https://github.com/snowfish2871/warthunderddl>  
+**问题反馈**：<https://github.com/snowfish2871/warthunderddl/issues>  
+**下载发布**：<https://github.com/snowfish2871/warthunderddl/releases>
 
-- **总览**：环境状态、资产/弹药索引状态、快速入口、工具启动器，以及单图展示的战雷梗图轮播（每 15 秒自动换一张，点击图片可下一张）。
-- **资源与导出**：浏览 18 万+ Dagor 资产；按类别/国家/类型/关键字筛选；导出 Blender（.blend）、OBJ、UE5。
-- **地图导出**：162 张关卡；地形 + 全部物件库 + 天气光照；可调物件数量、每类实例上限、最少实例数。
-- **批量导出**：多选模型 / 多选关卡，一次导出为 .blend，带进度、逐项日志、失败跳过。
+---
+
+## 目录
+
+- [项目简介](#项目简介)
+- [界面预览](#界面预览)
+- [功能特性](#功能特性)
+- [数据覆盖](#数据覆盖)
+- [系统要求](#系统要求)
+- [下载与安装](#下载与安装)
+- [首次使用](#首次使用)
+- [页面说明](#页面说明)
+- [导出格式与目录](#导出格式与目录)
+- [游戏数值与弹药库](#游戏数值与弹药库)
+- [中文注入](#中文注入)
+- [配置与缓存](#配置与缓存)
+- [从源码构建](#从源码构建)
+- [打包](#打包)
+- [项目架构](#项目架构)
+- [目录结构](#目录结构)
+- [数据安全与免责声明](#数据安全与免责声明)
+- [常见问题](#常见问题)
+- [版本历史](#版本历史)
+- [参与贡献](#参与贡献)
+- [许可证与致谢](#许可证与致谢)
+
+---
+
+## 项目简介
+
+WarThunderDDL（War Thunder CDK 中文工作台）是一个面向 **War Thunder CDK** 的现代化中文前端。它把旧版 C# 工作台的全部能力用 **C++/CLI + .NET 10 + WebView2** 重新实现，并把资产浏览、模型/地图导出、UE5 导入、游戏内数值查询整合到一个界面中。
+
+主要目标：
+
+- **全中文**：界面、资产类型、载具分类、弹药/装甲字段均提供中文标签。
+- **现代 UI**：Fluent / WinUI 3 风格暗色界面，自绘标题栏、圆角卡片、流畅动效。
+- **真实数据**：资产目录、弹药索引、载具数值全部直接解析游戏与 CDK 文件。
+- **不修改游戏**：只读游戏目录；中文注入只作用于 CDK 查看器/编辑器进程。
+- **开箱即用**：内置 Python 运行时、导出器、Blender 插件与中文注入组件。
+
+---
+
+## 界面预览
+
+### 总览
+
+首页展示战雷社区梗图（含动态 GIF，每 15 秒自动切换，点击图片可看下一张），下方是资产/弹药索引、后端与环境状态、快速开始、工具启动和资产构成。
+
+![总览](docs/screenshots/home.png)
+
+### 资源与导出
+
+浏览约 18.8 万条 Dagor 资产，按关键字、类别、国家、类型筛选，右侧查看详情并导出。
+
+![资源与导出](docs/screenshots/assets.png)
+
+### 数值资料
+
+载具、装甲、武器、弹药、导弹、炸弹、雷达、APS 等 7 个页签。
+
+![数值资料](docs/screenshots/stats.png)
+
+### 地图导出
+
+选择 162 张关卡之一，导出的地形、全部物件库与天气光照。
+
+![地图导出](docs/screenshots/maps.png)
+
+### 弹药库
+
+2,441 条炮弹/导弹/炸弹，可按国家筛选或直接搜索名称、武器、BLK。
+
+![弹药库](docs/screenshots/munitions.png)
+
+### 设置
+
+路径、语言、中文注入、环境检查与缓存状态。
+
+![设置](docs/screenshots/settings.png)
+
+### 关于与日志
+
+版本、运行环境、组件、完整日志，以及 GitHub 仓库 / Issues / Releases 入口。
+
+![关于与日志](docs/screenshots/about.png)
+
+---
+
+## 功能特性
+
+### 工作台
+
+- **总览**：资产与弹药索引状态、Python 后端状态、环境检查、快速入口、工具启动、资产构成统计。
+- **资源与导出**：18.8 万资产目录；关键字/类别/国家/类型组合筛选；分页表；右侧详情；导出 Blender / OBJ / UE5。
+- **地图导出**：162 张关卡；地形粗网格 + 全部物件库 + 天气光照；可调物件模式、每类实例上限、最少实例数；支持导出天气 JSON。
+- **批量导出**：多选模型、多选关卡；统一 LOD/贴图/完全体/天气/输出目录；实时进度、逐项日志、可取消。
 - **数值资料**：载具与装甲、武器与炮弹、导弹与炸弹、雷达与 RWR、主动防御 APS、挂载预设、全部原始数据。
-- **弹药库**：2,441 条炮弹/导弹/炸弹，可按国家筛选或直接搜索名称、武器、BLK，双击查看完整字段。
-- **数值对比**：左右选择任意载具，对比载具参数、弹药、导弹、炸弹逐字段差异。
-- **设置 / 首次设置**：自动探测游戏、CDK、Blender、UE5、IDA、x64dbg、Python；中英切换；中文注入开关。
+- **弹药库**：2,441 条弹药；国家/类型筛选；名称/武器/BLK 搜索；完整字段详情弹窗。
+- **数值对比**：左右任选资产，逐字段比较，颜色标记高低与文本差异。
+- **设置 / 首次设置**：自动探测游戏、CDK、Blender、UE5、IDA、x64dbg、Python；中英切换；中文注入开关；CDK 检查。
 - **工具启动**：资产查看器、关卡编辑器、任务编辑器、Blender、IDA 8.3、x64dbg 一键启动。
-- **深色 Fluent UI**：自绘标题栏（实时显示 .NET / Python / 游戏 版本）、侧栏「已关联环境」卡片（全部已关联路径 + 版本 + 语言）、卡片、圆角、开关、表格、Toast、模态对话框。
+- **GitHub 集成**：侧栏与「关于」页均可直接打开仓库、Issues、Releases。
 
-## 环境要求
+### 界面
 
-- Windows 10 1903+ / Windows 11，64 位。
-- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)（`Microsoft.WindowsDesktop.App` 10.0）。
-- [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)（Win10/11 通常已自带）。
-- 可选：War Thunder 本体与 WarThunderCDK（资产浏览、地图导出、编辑器启动需要）。
-- 可选：Blender、UE5、IDA、x64dbg（仅对应功能需要）。
+- 自绘无边框窗口、DWM 圆角、原生 8px 边缘缩放。
+- 实时标题栏：`.NET 版本 · Python 版本 · 游戏版本`。
+- 左侧「已关联环境」卡片：路径、运行时版本、CDK 版本与当前语言。
+- 暗色 Fluent 主题、卡片、开关、表格、Toast、模态框、进度与日志。
+- 中英双语界面（默认中文），首次启动提供分步向导。
 
-> 工具不会修改游戏本体文件。中文注入只对 CDK 的查看器/编辑器进程注入 `cdktrans.dll`，不改动 `assetViewer2-dev.exe` / `daEditor3x-dev.exe`。
+### 导出
 
-## 快速开始
+- **Blender `.blend`**：按部件分组、材质、贴图、天气光照；可直接编辑或做动画。
+- **OBJ + MTL**：通用交换格式，带贴图。
+- **UE5**：生成 FBX + PNG 贴图，调用 `UnrealEditor-Cmd` 导入 StaticMesh；可选自动创建关卡。
+- **地图**：Dagor 地形 + 物件库 + 天气；Y-up 场景转换、实例矩阵解析。
+- 失败项自动跳过并记录原因，不中断批量任务。
 
-1. 解压 `WarThunderDDL_v2.0.2.zip` 到任意可写目录（不要放在 `Program Files` 下）。
-2. 双击 `WarThunderDDL.exe`。
-3. 首次启动会自动弹出「首次使用设置」：
-   - 游戏目录：例如 `D:/SteamLibrary/steamapps/common/War Thunder`
-   - CDK 目录：游戏目录下的 `WarThunderCDK`
-   - Blender / UE5 / IDA / x64dbg 按需选择
-   - 点「自动检测」可自动填充常见路径
-4. 点「保存并启动」。首次加载资产目录约 10 秒；建立完整资产缓存可能需要更久，之后会直接读取缓存。
+---
+
+## 数据覆盖
+
+| 数据 | 规模 | 来源 |
+| --- | --- | --- |
+| 资产目录 | **188,122** 条 | CDK `content` 多资源根扫描 |
+| 可导出资产 | **30,774** 条 | 资产目录中的模型/动画/碰撞等 |
+| 地图关卡 | **162** 张 | `levels/*.bin` 与关卡配置 |
+| 弹药索引 | **2,441** 条 | `gamedata/weapons`、`gamedata/units` |
+| 天气预设 | **13** 组 | `weather_preset*.blk` 与关卡 environment 配置 |
+| 单位国家 | 3,000+ 单位 | `char.vromfs.bin` 的 `config/unittags.blk` |
+
+数值资料支持：载具参数、装甲部位与等效厚度、武器、炮弹（穿深/引信/后效/跳弹/二次破片）、导弹（制导/GNSS/人在回路/抗干扰/推力/射程/导引头）、炸弹、雷达/RWR/MAW/LWS/HMD、主动防御 APS、ECM、挂载预设与原始 BLK 字段。
+
+---
+
+## 系统要求
+
+| 项目 | 要求 |
+| --- | --- |
+| 操作系统 | Windows 10 1903+ / Windows 11，64 位 |
+| 运行时 | [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)（`Microsoft.WindowsDesktop.App` 10.0） |
+| 浏览器组件 | [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)（Win10/11 通常已预装） |
+| 可选 | War Thunder 本体 + WarThunderCDK（资产浏览、地图导出、编辑器） |
+| 可选 | Blender、Unreal Engine 5、IDA、x64dbg（仅对应功能需要） |
+| 磁盘 | 解压约 68 MB；导出文件另计 |
+
+> 不要解压到 `Program Files` 等受保护目录；工具需要在自己的目录下写配置、缓存与导出文件。
+
+---
+
+## 下载与安装
+
+### 二进制包
+
+从 [Releases](https://github.com/snowfish2871/warthunderddl/releases) 下载 `WarThunderDDL_v2.0.3.zip`，解压到任意可写目录，双击 `WarThunderDDL.exe`。
+
+包含：
+
+- `WarThunderDDL.exe` / `WarThunderDDL.dll` / `WarThunderDDL.Core.dll`
+- `assets/web`（HTML/CSS/JS、梗图、字体）
+- `backend/ddl_backend.py`
+- `tools/exporter`、`tools/blender_addon`、`tools/python`、`tools/inject`
+- WebView2 托管依赖与 `WebView2Loader.dll`
+- `README.md`、`version.txt`
+
+### 源码包
+
+下载 `WarThunderDDL_v2.0.3_src.zip`，用 Visual Studio 打开根目录的 `WarThunderDDL.sln` 即可构建。源码包不包含构建产物、内置 Python 运行时和中文注入二进制，详见 [从源码构建](#从源码构建)。
+
+---
+
+## 首次使用
+
+1. 解压并双击 `WarThunderDDL.exe`。
+2. 首次启动自动弹出「首次使用设置」：
+   - **游戏目录**：例如 `D:/SteamLibrary/steamapps/common/War Thunder`
+   - **CDK 目录**：游戏目录下的 `WarThunderCDK`
+   - **Blender / UE5 / IDA / x64dbg**：按需选择，可点「自动检测」
+3. 点「检测 CDK」确认 `dagor_cdk/windows-x86_64/assetViewer2-dev.exe` 与 `application.blk` 存在。
+4. 点「保存并启动」。
+5. 首次加载资产目录约 10 秒；建立完整缓存可能需要更久，之后会直接读取缓存。
+
+配置保存到工具目录下的 `config/settings.ini`，不会写系统目录。
+
+---
 
 ## 页面说明
 
 ### 总览
-顶部是单图展示的战雷梗图（含两张动态 GIF），每 15 秒自动切换一张，点击图片可直接看下一张；不叠加文字、不显示侧边缩略图。下方显示资产目录、弹药索引、Python 后端、环境检查结果；再往下「工具启动」可直接拉起 CDK 编辑器、Blender、IDA 和 x64dbg。
+
+- 战雷梗图单图展示：含 2 张动态 GIF，每 15 秒切换，点击图片下一张。
+- 资产总数、弹药索引、后端状态、环境状态四张统计卡。
+- 「快速开始」：资源与导出、地图导出、批量导出、数值资料、弹药库、设置。
+- 「工具启动」：资产查看器、关卡编辑器、任务编辑器、Blender、IDA、x64dbg。
+- 「资产构成」「环境诊断」「最近活动」。
 
 ### 资源与导出
-- 搜索框支持资产名和包路径；类别/国家/类型可组合筛选。
-- 单击一行查看右侧详情；双击可直接导出 Blender。
+
+- 关键字支持资产名与包路径；类别/国家/类型组合筛选。
+- 单击行查看右侧详情；双击直接导出 Blender。
 - 导出选项：LOD、贴图、外部贴图目录、完全体（含内构 / X-Ray）、同时生成关卡、UE5 工程。
-- 输出目录默认为工具目录下的 `exports`，可在设置中修改。
+- 默认输出到 `<工具目录>/exports`。
 
 ### 地图导出
-选择关卡后导出：
-- 地形粗网格 + 关卡全部物件库；
-- 天气根据关卡配置自动检测，也可手动指定；
-- 物件数量 `全部物件`、每类实例上限、最少实例数可控制导出规模。
-- 输出：`exports/地图/<关卡>.blend` + `<关卡>_terrain.obj`，并带贴图与天气 JSON。
+
+- 选择关卡后导出地形粗网格 + 全部物件库。
+- 天气可按关卡配置自动检测，也可手动指定。
+- 物件数量、每类实例上限、最少实例数可控制规模。
+- 输出：`exports/地图/<关卡>.blend` + `<关卡>_terrain.obj`，含贴图与天气 JSON。
 
 ### 批量导出
-- 左侧多选模型，右侧多选关卡；
-- 统一设置 LOD、贴图、完全体、天气、输出目录；
-- 点击「开始批量导出」，页面会显示进度和逐项日志，可随时取消。
+
+- 左侧多选模型，右侧多选关卡。
+- 统一设置 LOD、贴图、完全体、天气、输出目录。
+- 实时进度、逐项日志、可取消。
 - 模型输出：`exports/批量导出/模型/<名称>/<名称>.blend`
 - 地图输出：`exports/批量导出/地图/<关卡>/<关卡>.blend`
 
 ### 数值资料
-从资源页选一个载具，点「查看游戏数值」进入。页签包括：
+
+从资源页选一个载具后点「查看游戏数值」进入。页签包括：
+
 - **载具与装甲**：类型、重量、速度、发动机、乘员、装甲部位与等效厚度。
 - **武器与炮弹**：武器、弹种、初速、质量、口径、穿深、引信、后效、跳弹角、二次破片。
 - **导弹与炸弹**：制导、GNSS、人在回路、抗干扰、推力、射程、导引头、战斗部。
 - **雷达与 RWR**：雷达型号、波段、探测/跟踪距离、扫描模式、MAW/LWS、数据链。
 - **主动防御 / APS**：拦截角度、反应时间、装填、备弹、可拦截目标。
 - **挂载预设**、**全部数据**。
+- 支持「复制全部数值」「打开数值文件」「对比」。
 
 ### 弹药库
+
 - 按国家筛选，或输入 `AIM-120`、`PL-12`、`M829`、`R-77` 等名称/武器名/BLK。
 - 表格显示类型、国家、制导、射程、战斗部、质量等摘要。
-- 双击或「查看详情」打开完整 BLK 字段（含原始字段名与中文标签）。
+- 双击或「查看详情」打开完整 BLK 字段（原始字段名 + 中文标签）。
 
 ### 数值对比
-- 在数值资料页点「对比」，或从侧栏进入后选择左右资产。
-- 逐字段比较载具参数、弹药、导弹、炸弹；绿色表示右侧更高，红色表示更低，蓝色表示文本/类型不同或只在一侧存在。
 
-## 导出格式
+- 在数值资料页点「对比」，或从侧栏进入后选择左右资产。
+- 逐字段比较载具参数、弹药、导弹、炸弹。
+- 绿色：右侧数值更高；红色：更低；蓝色：文本/类型不同或只在一侧存在。
+
+### 设置 / 首次设置
+
+- 路径：游戏、CDK、Blender、UE5、IDA、x64dbg、Python、默认输出目录、UE5 工程。
+- 语言：中文 / English。
+- 中文注入开关（默认开启）。
+- 自动检测、检测 CDK、保存设置、打开输出目录。
+- 环境信息与缓存状态。
+
+### 关于与日志
+
+- 版本、运行时、工具根目录、配置路径、游戏/CDK/Blender/UE 路径。
+- 组件列表、完整运行日志、清空/复制日志。
+- GitHub 仓库、Issues、Releases 快捷入口。
+
+---
+
+## 导出格式与目录
 
 | 目标 | 说明 |
 | --- | --- |
 | Blender `.blend` | 按部件分组、贴图、材质、天气光照；可直接编辑或做动画 |
 | OBJ + MTL | 通用交换格式，带贴图 |
-| UE5 | 生成 FBX 与 PNG 贴图，调用 `UnrealEditor-Cmd` 导入为 StaticMesh；可选自动创建关卡 |
+| UE5 | FBX + PNG 贴图，调用 `UnrealEditor-Cmd` 导入为 StaticMesh；可选创建关卡 |
 | 地图 | 地形 + 物件库 + 天气；Dagor 场景 Y-up 转换 |
 
-导出日志会写入页面「最近活动」和工具目录日志中；失败项会跳过并保留原因。
+默认目录：
+
+```text
+<工具目录>/exports/
+├─ <模型>.blend / <模型>_0.obj / <模型>_0.mtl
+├─ dmf/<模型>_0.dmf
+├─ 地图/<关卡>.blend
+├─ 地图/<关卡>_terrain.obj
+└─ 批量导出/
+   ├─ 模型/<名称>/<名称>.blend
+   └─ 地图/<关卡>/<关卡>.blend
+```
+
+导出日志会写入页面「最近活动」或「关于与日志」；失败项会跳过并保留原因。
+
+---
+
+## 游戏数值与弹药库
+
+数值解析直接读取游戏 `aces.vromfs.bin` / `char.vromfs.bin` 中的 BLK：
+
+- 单位：`gamedata/units/tankmodels`、`ships`、`flightmodels`。
+- 武器：`gamedata/weapons/{groundmodels_weapons,rocketguns,bombguns,containers}`。
+- 飞行性能：`gamedata/flightmodels/{fm,weaponPresets,performance}`。
+- 传感器：`gamedata/sensors`。
+- 伤害模型：`gamedata/damage_model`。
+- 国家标签：`char.vromfs.bin` 的 `config/unittags.blk`。
+
+弹药库索引缓存在 `<CDK>/cache/munition_index.json`；首次构建需要扫描约 4,600 个武器 BLK，耗时约 1–2 分钟，之后直接加载。
+
+---
 
 ## 中文注入
 
-设置 → 中文注入 开关（默认开启）。启动资产查看器/关卡编辑器/任务编辑器时：
+设置 → 中文注入（默认开启）。启动资产查看器/关卡编辑器/任务编辑器时：
+
 - 若 `tools/inject/injector.exe` 与 `tools/inject/cdktrans.dll` 存在，会以挂起方式启动并注入 DLL；
-- 否则以普通模式启动，不影响程序本身。
+- 否则以普通模式启动，不影响程序本身；
 - `dict.tsv` / `phrases.tsv` 可在 `tools/inject` 下自行补充词条。
 
-## 缓存与配置
+中文注入只作用于 CDK 进程，不改动 `assetViewer2-dev.exe` / `daEditor3x-dev.exe` 文件本身。
 
-- 配置：`config/settings.ini`（工具目录下；不会写系统目录）。
-- 资产目录缓存：`<CDK>/cache/asset_catalog.json`。
-- 弹药索引：`<CDK>/cache/munition_index.json`。
-- 导出默认目录：`<工具目录>/exports`。
-- 缓存可在「设置 → 环境信息」查看大小和时间；资产/弹药页可重建索引。
+---
 
-## 目录结构
+## 配置与缓存
 
-```
-WarThunderDDL.exe            启动器（.NET 10 WinForms host）
-WarThunderDDL.dll            C# 薄宿主
-WarThunderDDL.Core.dll       C++/CLI 核心（窗口 / WebView2 / 桥接 / 任务 / 注入）
-Microsoft.Web.WebView2.*     WebView2 托管程序集
-WebView2Loader.dll           WebView2 原生加载器
-Ijwhost.dll                  C++/CLI 运行时宿主
-assets/web/                  HTML / CSS / JS 前端与字体
-backend/ddl_backend.py       Python JSON-Line 后端（资产/数值/弹药/关卡）
-tools/exporter/              Dagor 导出器（export_dag.py、Blender 构建脚本）
-tools/blender_addon/         Blender DAE/DMF 导入插件
-tools/inject/                中文注入 DLL 与注入器
-tools/python/                内置 Python 运行时
-```
+| 内容 | 位置 |
+| --- | --- |
+| 配置 | `<工具目录>/config/settings.ini` |
+| 资产目录缓存 | `<CDK>/cache/asset_catalog.json` |
+| 弹药索引 | `<CDK>/cache/munition_index.json` |
+| 批量任务临时文件 | `<工具目录>/cache/batch/` |
+| 默认导出目录 | `<工具目录>/exports/` |
+| WebView2 用户数据 | `<工具目录>/config/WebView2/` |
+
+> 如果工具目录不可写，配置会回退到程序目录下的 `config`。建议不要把工具放在受保护目录。
+
+---
 
 ## 从源码构建
 
-源码包 `WarThunderDDL_v2.0.2_src.zip` 可直接用 Visual Studio 打开根目录的 `WarThunderDDL.sln`：
+源码包 `WarThunderDDL_v2.0.3_src.zip` 可直接用 Visual Studio 打开根目录的 `WarThunderDDL.sln`。
 
-1. 用 VS 打开 `WarThunderDDL.sln`；
+### 环境
+
+- Visual Studio 2022/2026，安装 **C++ 桌面开发**、**.NET 桌面开发**、**C++/CLI 支持**；
+- .NET 10 SDK；
+- Windows 10/11 SDK；
+- WebView2 托管依赖已随 `third_party/webview2` 提供。
+
+### 用 Visual Studio
+
+1. 打开 `WarThunderDDL.sln`；
 2. 启动项目已设为 `WarThunderDDL.Host`，配置选 `Release | x64`（`Debug | x64` 也可）；
-3. F5 运行。`WarThunderDDL.Host.csproj` 的 `StageRuntime` 目标会在构建后把 `assets/web`、`backend`、`tools`、`third_party/webview2/WebView2Loader.dll` 与字体复制到输出目录。
+3. 按 F5 运行。
 
-> 纯源码包不含内置 Python 运行时与中文注入二进制（`tools/python`、`tools/inject`），也不含构建产物；需要开箱即用的完整功能请使用二进制包。源码包保留 `tools/exporter` 与 `tools/blender_addon` 的 Python 源码、`backend/ddl_backend.py`、全部 C++/CLI 与 C# 源码、WebView2 托管依赖。
+`WarThunderDDL.Host.csproj` 的 `StageRuntime` 目标会在构建后把 `assets/web`、`backend`、`tools`、`third_party/webview2/WebView2Loader.dll`、字体复制到输出目录，因此可直接调试运行。
 
-需要：
-- Visual Studio 2022/2026（含 C++ 桌面开发、.NET 桌面开发、C++/CLI 支持）
-- .NET 10 SDK
-- Windows 10/11 SDK
+### 命令行
 
 ```powershell
 cd D:/dshgowork/warthunderddl
 powershell -NoProfile -ExecutionPolicy Bypass -File ./build.ps1
 ```
 
-产物：`build/app/WarThunderDDL.exe`。也可以直接用 `MSBuild WarThunderDDL.sln /p:Configuration=Release /p:Platform=x64`。
+或：
+
+```powershell
+& 'C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe' 'D:\dshgowork\warthunderddl\WarThunderDDL.sln' /p:Configuration=Release /p:Platform=x64 /v:m /nologo
+```
+
+产物：`build/app/WarThunderDDL.exe`。
+
+### 源码包说明
+
+- 包含：全部 C++/CLI 与 C# 源码、`WarThunderDDL.sln`、`assets/web`（含梗图与字体）、`backend/ddl_backend.py`、`tools/exporter`、`tools/blender_addon`、`third_party/webview2`、`docs/screenshots`、`README.md`、`LICENSE`。
+- 不包含：构建产物、`tools/python` 运行时、`tools/inject` 二进制、测试工程、`build`/`dist`。
+
+需要完整体验二进制功能时，请把二进制包中的 `tools/python` 与 `tools/inject` 复制到源码构建输出目录，或直接使用二进制包。
+
+---
 
 ## 打包
 
@@ -154,15 +391,79 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ./package.ps1      # 二进�
 powershell -NoProfile -ExecutionPolicy Bypass -File ./package-src.ps1  # 纯源码包
 ```
 
-产物：`dist/WarThunderDDL_v2.0.2.zip`（排除 config / exports / cache / 调试日志 / PDB）与 `dist/WarThunderDDL_v2.0.2_src.zip`（可用 VS 直接打开）。
+产物：
+
+- `dist/WarThunderDDL_v2.0.3.zip`（排除 config / exports / cache / 调试日志 / PDB）
+- `dist/WarThunderDDL_v2.0.3_src.zip`（可用 VS 直接打开）
+
+---
+
+## 项目架构
+
+```text
+┌─────────────────────────────────────────────────────────────┐
+│  Web UI (HTML / CSS / JS)  ·  WinUI3 风格                    │
+│  总览 / 资源 / 地图 / 批量 / 数值 / 弹药 / 设置 / 关于        │
+└───────────────▲───────────────────────────────┬─────────────┘
+                │ window.chrome.webview          │ postMessage
+                │ (JSON 消息 {id, method, params})│
+┌───────────────┴───────────────────────────────▼─────────────┐
+│  WarThunderDDL.Core.dll  (C++/CLI)                           │
+│  MainForm / WebView2 / 桥接 / 配置 / 路径 / 进程 / 注入       │
+│  JobManager：启动 exporter 并流式转发 stdout/stderr           │
+└───────────────▲───────────────────────────────┬─────────────┘
+                │ JSON-Line stdin/stdout         │ 子进程
+┌───────────────┴───────────────────────────────▼─────────────┐
+│  ddl_backend.py  ·  资产目录 / 数值 / 弹药 / 关卡 / 天气     │
+│  export_dag.py   ·  DMF / Blender / OBJ / UE5 / batch        │
+└─────────────────────────────────────────────────────────────┘
+```
+
+- 前端：原生 HTML/CSS/JS，无框架，虚拟主机 `warthunderddl.local` 映射到 `assets/web`。
+- 桥接：JS 发送 `{id,method,params}`；C++ 返回 `{id,ok,data}` 或 `{id,ok,error}`；事件以 `{event,...}` 推送。
+- 后端：常驻 Python 进程，逐行 JSON；导出任务由 C++ `JobManager` 启动脚本并流式转发日志。
+- 打包：`build.ps1` 构建 Core + Host 并 staging；`package.ps1` / `package-src.ps1` 生成 zip。
+
+---
+
+## 目录结构
+
+```text
+WarThunderDDL.exe            启动器（.NET 10 WinForms host）
+WarThunderDDL.dll            C# 薄宿主
+WarThunderDDL.Core.dll       C++/CLI 核心（窗口 / WebView2 / 桥接 / 任务 / 注入）
+Microsoft.Web.WebView2.*     WebView2 托管程序集
+WebView2Loader.dll           WebView2 原生加载器
+Ijwhost.dll                  C++/CLI 运行时宿主
+assets/web/                  HTML / CSS / JS / 梗图 / 字体
+backend/ddl_backend.py       Python JSON-Line 后端（资产/数值/弹药/关卡）
+tools/exporter/              Dagor 导出器（export_dag.py、Blender 构建脚本）
+tools/blender_addon/         Blender DAE/DMF 导入插件
+tools/inject/                中文注入 DLL 与注入器
+tools/python/                内置 Python 运行时
+docs/screenshots/            README 截图
+LICENSE                      GPL-3.0
+```
+
+---
+
+## 数据安全与免责声明
+
+- 工具**只读** War Thunder 游戏目录，不会修改、删除或替换游戏文件。
+- 不读取游戏内存，不注入游戏进程；中文注入只作用于 CDK 查看器/编辑器。
+- 导出的模型、贴图、数值仅用于学习、研究与个人创作；请勿重新分发游戏资源。
+- War Thunder、WarThunderCDK、Dagor Engine 版权归 **Gaijin Entertainment** 所有。
+- 本项目与 Gaijin Entertainment 无关联，未获其官方背书。
+
+---
 
 ## 常见问题
 
 **启动白屏 / 提示缺少 WebView2**  
-安装 Edge WebView2 Runtime 后重试；Win10 旧版本可能未预装。
+安装 [Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) 后重试；Win10 旧版本可能未预装。
 
 **提示缺少 .NET 运行时**  
-安装 .NET 10 Desktop Runtime（x64），不要只装 ASP.NET Core Runtime。
+安装 .NET 10 **Desktop** Runtime（x64），不要只装 ASP.NET Core Runtime。
 
 **首次加载很慢**  
 首次需要扫描 CDK 的 `content` 资源并建立缓存（约 10 秒起，视磁盘与资源数量而定）。之后启动会直接读缓存。
@@ -176,13 +477,79 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ./package-src.ps1  # 纯源�
 **找不到 CDK / 编辑器**  
 在设置中重新选择游戏目录与 CDK 目录，点「检测 CDK」。CDK 目录下应存在 `dagor_cdk/windows-x86_64/assetViewer2-dev.exe` 与 `application.blk`。
 
-## 说明与致谢
+**地图导出后模型悬空 / 错位**  
+地图使用 Dagor Y-up 场景，地形与物件实例分别解析；请使用最新版本，导出时不要修改「物件数量」为 0。
 
-- War Thunder、WarThunderCDK、Dagor Engine 版权归 Gaijin Entertainment 所有。
-- 本工具仅用于学习、研究与个人创作，不修改游戏本体，不分发游戏资源。
-- 第三方组件：WebView2（Microsoft）、Dagor Asset Explorer、WtFileUtils、MinHook 等，遵循各自许可证。
-- 界面字体「有爱魔兽圆体-M」由用户提供；字体版权归原作者，随工具仅供本机预览使用，再分发请遵守字体授权。
+**弹药库为空**  
+首次需要构建弹药索引（约 1–2 分钟）。在弹药库点「建立 / 重建索引」，完成后重试。
+
+**Python 后端未连接**  
+确认 `tools/python/python.exe` 与 `backend/ddl_backend.py` 存在；打包版已内置。可在「关于与日志」查看错误日志。
+
+**如何反馈问题**  
+请在 [Issues](https://github.com/snowfish2871/warthunderddl/issues) 中附上：版本号、Windows 版本、复现步骤、`config/settings.ini`（隐去隐私路径）与日志。
 
 ---
 
-版本：2.0.2 · 构建：C++/CLI + .NET 10 + WebView2
+## 版本历史
+
+### v2.0.3
+
+- 新增 GitHub 集成：侧栏与「关于」页可直接打开仓库、Issues、Releases。
+- 标题栏显示 `.NET / Python / 游戏` 版本，侧栏显示 CDK 版本与全部已关联路径。
+- 首页改为纯图梗图轮播（含动态 GIF，15 秒切换，点击下一张）。
+- 新增详细 README、项目截图与 GPL-3.0 LICENSE。
+- 修复「关于」页链接点击报错、Python 版本在页面重载后丢失等问题。
+
+### v2.0.2
+
+- 首页纯图轮播、游戏版本同步。
+- Visual Studio 解决方案与纯源码包。
+- Python 版本回填与若干 UI 修复。
+
+### v2.0.1
+
+- 标题栏版本信息、战雷梗图首页、侧栏「已关联环境」卡片。
+- 修复高 DPI 下导航被裁切。
+
+### v2.0.0
+
+- C++/CLI + WebView2 全新重写，功能对齐旧版 C# 工作台。
+- 资产浏览、Blender/OBJ/UE5 导出、地图导出、批量导出、游戏数值、弹药库、数值对比。
+
+---
+
+## 参与贡献
+
+欢迎提交 Issue 或 Pull Request：
+
+1. Fork 仓库并创建分支：`git checkout -b feature/your-feature`；
+2. 提交修改：`git commit -m "feat: ..."`；
+3. 推送并创建 PR。
+
+提交前请确保：
+
+- `MSBuild WarThunderDDL.sln /p:Configuration=Release /p:Platform=x64` 通过；
+- 前端改动通过 `node --check assets/web/js/*.js`；
+- 不提交 `build/`、`dist/`、`config/`、`exports/`、`cache/` 与日志。
+
+---
+
+## 许可证与致谢
+
+本项目使用 **GNU General Public License v3.0**，详见 [LICENSE](LICENSE)。
+
+第三方组件：
+
+- **WebView2**（Microsoft）— Edge 浏览器控件。
+- **Dagor Asset Explorer** — Dagor DMF/DAE 解析参考。
+- **WtFileUtils** — War Thunder vromfs 解析。
+- **MinHook** — 中文注入 hook。
+- 界面字体「有爱魔兽圆体-M」由用户提供，字体版权归原作者；随工具仅供本机预览使用，再分发请遵守字体授权。
+
+特别感谢 War Thunder 社区与 CDK 工具链的所有贡献者。
+
+---
+
+**仓库**：<https://github.com/snowfish2871/warthunderddl>  
+**版本**：2.0.3 · **构建**：C++/CLI + .NET 10 + WebView2 · **界面**：WinUI 3 / Fluent 风格
