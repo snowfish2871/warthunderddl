@@ -560,7 +560,7 @@ LICENSE                      GPL-3.0
 - **Dagor Asset Explorer** — Dagor DMF/DAE 解析参考。
 - **WtFileUtils** — War Thunder vromfs 解析。
 - **MinHook** — 中文注入 hook。
-- 界面字体「有爱魔兽圆体-M」由用户提供，字体版权归原作者；随工具仅供本机预览使用，再分发请遵守字体授权。
+- 界面字体「有爱魔兽圆体-M」，字体来自网络，字体版权归原作者；随工具仅供本机预览使用，再分发请遵守字体授权。
 
 特别感谢 War Thunder 社区与 CDK 工具链的所有贡献者。
 
