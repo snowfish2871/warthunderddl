@@ -61,7 +61,6 @@ WarThunderDDL（War Thunder CDK 中文工作台）是一个面向 **War Thunder 
 
 ### 总览
 
-首页展示战雷社区梗图（含动态 GIF，每 15 秒自动切换，点击图片可看下一张），下方是资产/弹药索引、后端与环境状态、快速开始、工具启动和资产构成。
 
 ![总览](docs/screenshots/home.png)
 
