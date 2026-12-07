@@ -363,14 +363,13 @@ WarThunderDDL（War Thunder CDK 中文工作台）是一个面向 **War Thunder 
 ### 命令行
 
 ```powershell
-cd D:/dshgowork/warthunderddl
 powershell -NoProfile -ExecutionPolicy Bypass -File ./build.ps1
 ```
 
 或：
 
 ```powershell
-& 'C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe' 'D:\dshgowork\warthunderddl\WarThunderDDL.sln' /p:Configuration=Release /p:Platform=x64 /v:m /nologo
+& 'C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe' 'D:\warthunderddl\WarThunderDDL.sln' /p:Configuration=Release /p:Platform=x64 /v:m /nologo
 ```
 
 产物：`build/app/WarThunderDDL.exe`。
