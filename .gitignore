@@ -22,6 +22,11 @@ tools/exporter/tex_cache/
 # Local package metadata
 SOURCE_INFO.txt
 
+# Setup project outputs
+setup/Debug/
+setup/Release/
+setup/*.log
+
 # OS
 Thumbs.db
 .DS_Store

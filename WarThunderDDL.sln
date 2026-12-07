@@ -9,6 +9,12 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "WarThunderDDL.Host", "WarTh
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "WarThunderDDL.Core", "WarThunderDDL.Core\WarThunderDDL.Core.vcxproj", "{A7E1C4A2-6B3D-4F71-9C2A-8F5E1D0B7A21}"
 EndProject
+Project("{978C614F-708E-4E1A-B201-565925725DBA}") = "WarThunderDDL.Setup", "setup\WarThunderDDL.Setup.vdproj", "{E7D4D1F9-6A2B-4C3D-8E5F-1A2B3C4D5E6F}"
+	ProjectSection(ProjectDependencies) = postProject
+		{3C9B6A7E-2D41-4B58-9E7A-6F1C2D3B4A50} = {3C9B6A7E-2D41-4B58-9E7A-6F1C2D3B4A50}
+		{A7E1C4A2-6B3D-4F71-9C2A-8F5E1D0B7A21} = {A7E1C4A2-6B3D-4F71-9C2A-8F5E1D0B7A21}
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -23,6 +29,10 @@ Global
 		{3C9B6A7E-2D41-4B58-9E7A-6F1C2D3B4A50}.Debug|x64.Build.0 = Debug|Any CPU
 		{3C9B6A7E-2D41-4B58-9E7A-6F1C2D3B4A50}.Release|x64.ActiveCfg = Release|Any CPU
 		{3C9B6A7E-2D41-4B58-9E7A-6F1C2D3B4A50}.Release|x64.Build.0 = Release|Any CPU
+		{E7D4D1F9-6A2B-4C3D-8E5F-1A2B3C4D5E6F}.Debug|x64.ActiveCfg = Debug
+		{E7D4D1F9-6A2B-4C3D-8E5F-1A2B3C4D5E6F}.Debug|x64.Build.0 = Debug
+		{E7D4D1F9-6A2B-4C3D-8E5F-1A2B3C4D5E6F}.Release|x64.ActiveCfg = Release
+		{E7D4D1F9-6A2B-4C3D-8E5F-1A2B3C4D5E6F}.Release|x64.Build.0 = Release
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

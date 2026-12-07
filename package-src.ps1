@@ -19,6 +19,8 @@ $excludeDirs = @(
   (Join-Path $Root '.vs'),
   (Join-Path $Root 'tools\python'),
   (Join-Path $Root 'tools\inject'),
+  (Join-Path $Root 'setup\Debug'),
+  (Join-Path $Root 'setup\Release'),
   'bin', 'obj', '__pycache__'
 )
 $params = @($Root, $Stage, '/E', '/NFL', '/NDL', '/NJH', '/NJS', '/NP', '/R:2', '/W:2', '/XD') + $excludeDirs

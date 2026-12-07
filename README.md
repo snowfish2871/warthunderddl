@@ -159,26 +159,31 @@ WarThunderDDL（War Thunder CDK 中文工作台）是一个面向 **War Thunder 
 | 浏览器组件 | [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)（Win10/11 通常已预装） |
 | 可选 | War Thunder 本体 + WarThunderCDK（资产浏览、地图导出、编辑器） |
 | 可选 | Blender、Unreal Engine 5、IDA、x64dbg（仅对应功能需要） |
-| 磁盘 | 解压约 68 MB；导出文件另计 |
+| 磁盘 | 安装后约 85 MB；导出文件另计 |
+| 安装位置 | `%LOCALAPPDATA%\Programs\WarThunderDDL`（当前用户，无需管理员权限） |
 
-> 不要解压到 `Program Files` 等受保护目录；工具需要在自己的目录下写配置、缓存与导出文件。
+> MSI 会把程序安装到当前用户目录，配置、缓存和导出文件默认也写在这里，不需要手动解压到可写目录。
 
 ---
 
 ## 下载与安装
 
-### 二进制包
+### 安装包（MSI）
 
-从 [Releases](https://github.com/snowfish2871/warthunderddl/releases) 下载 `WarThunderDDL_v2.0.3.zip`，解压到任意可写目录，双击 `WarThunderDDL.exe`。
+从 [Releases](https://github.com/snowfish2871/warthunderddl/releases) 下载 `WarThunderDDL_v2.0.3.msi`，双击后按向导安装。
 
-包含：
+- 安装到当前用户目录：`%LOCALAPPDATA%\Programs\WarThunderDDL`，无需管理员权限。
+- 自动创建**桌面快捷方式**和**开始菜单 → WarThunderDDL**。
+- 在 Windows「设置 → 应用」或「控制面板 → 程序和功能」中卸载。
+- 安装包已包含程序本体、前端资源、内置 Python、导出器、Blender 插件、中文注入组件与 WebView2 托管依赖。
 
-- `WarThunderDDL.exe` / `WarThunderDDL.dll` / `WarThunderDDL.Core.dll`
-- `assets/web`（HTML/CSS/JS、梗图、字体）
-- `backend/ddl_backend.py`
-- `tools/exporter`、`tools/blender_addon`、`tools/python`、`tools/inject`
-- WebView2 托管依赖与 `WebView2Loader.dll`
-- `README.md`、`version.txt`
+安装后启动：
+
+- 双击桌面快捷方式；
+- 或从开始菜单打开 **WarThunderDDL**；
+- 或直接运行安装目录下的 `WarThunderDDL.exe`。
+
+> 发布页只提供 MSI 安装包；不再提供便携 zip。需要绿色版可参考 [从源码构建](#从源码构建) 自行生成目录。
 
 ### 源码包
 
@@ -188,16 +193,16 @@ WarThunderDDL（War Thunder CDK 中文工作台）是一个面向 **War Thunder 
 
 ## 首次使用
 
-1. 解压并双击 `WarThunderDDL.exe`。
+1. 从桌面快捷方式或开始菜单启动 `WarThunderDDL`。
 2. 首次启动自动弹出「首次使用设置」：
-   - **游戏目录**：例如 `D:/SteamLibrary/steamapps/common/War Thunder`
-   - **CDK 目录**：游戏目录下的 `WarThunderCDK`
+   - **游戏目录**：选择 War Thunder 安装目录（其中应包含 `WarThunderCDK` 文件夹）
+   - **CDK 目录**：通常为游戏目录下的 `WarThunderCDK`
    - **Blender / UE5 / IDA / x64dbg**：按需选择，可点「自动检测」
 3. 点「检测 CDK」确认 `dagor_cdk/windows-x86_64/assetViewer2-dev.exe` 与 `application.blk` 存在。
 4. 点「保存并启动」。
 5. 首次加载资产目录约 10 秒；建立完整缓存可能需要更久，之后会直接读取缓存。
 
-配置保存到工具目录下的 `config/settings.ini`，不会写系统目录。
+配置保存到安装目录下的 `config/settings.ini`，不会写系统目录。
 
 ---
 
@@ -368,10 +373,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ./build.ps1
 或：
 
 ```powershell
-& 'C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe' 'D:\warthunderddl\WarThunderDDL.sln' /p:Configuration=Release /p:Platform=x64 /v:m /nologo
+& "$env:ProgramFiles\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe" .\WarThunderDDL.sln /p:Configuration=Release /p:Platform=x64 /v:m /nologo
 ```
 
 产物：`build/app/WarThunderDDL.exe`。
+
+### 生成 MSI 安装包
+
+解决方案中的 `setup/WarThunderDDL.Setup.vdproj` 是 Visual Studio Setup Project（需要安装 **Microsoft Visual Studio Installer Projects** 扩展）。在 Visual Studio 中右键 Setup 项目 → **生成**，或使用：
+
+```powershell
+& "$env:ProgramFiles\Microsoft Visual Studio\18\Community\Common7\IDE\devenv.com" .\setup\WarThunderDDL.Setup.vdproj /Build Release
+```
+
+生成结果：`dist\WarThunderDDL_v2.0.3.msi` 与启动引导 `dist\setup.exe`。
 
 ### 源码包说明
 
@@ -385,13 +400,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ./build.ps1
 ## 打包
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ./package.ps1      # 二进制发布包
+powershell -NoProfile -ExecutionPolicy Bypass -File ./package.ps1      # MSI 安装包
 powershell -NoProfile -ExecutionPolicy Bypass -File ./package-src.ps1  # 纯源码包
 ```
 
 产物：
 
-- `dist/WarThunderDDL_v2.0.3.zip`（排除 config / exports / cache / 调试日志 / PDB）
+- `dist/WarThunderDDL_v2.0.3.msi`（安装包，自动生成桌面与开始菜单快捷方式）
 - `dist/WarThunderDDL_v2.0.3_src.zip`（可用 VS 直接打开）
 
 ---
@@ -420,13 +435,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ./package-src.ps1  # 纯源�
 - 前端：原生 HTML/CSS/JS，无框架，虚拟主机 `warthunderddl.local` 映射到 `assets/web`。
 - 桥接：JS 发送 `{id,method,params}`；C++ 返回 `{id,ok,data}` 或 `{id,ok,error}`；事件以 `{event,...}` 推送。
 - 后端：常驻 Python 进程，逐行 JSON；导出任务由 C++ `JobManager` 启动脚本并流式转发日志。
-- 打包：`build.ps1` 构建 Core + Host 并 staging；`package.ps1` / `package-src.ps1` 生成 zip。
+- 打包：`build.ps1` 构建 Core + Host 并 staging；`package.ps1` 调 Setup Project 生成 MSI；`package-src.ps1` 生成纯源码 zip。
 
 ---
 
 ## 目录结构
 
 ```text
+setup/WarThunderDDL.Setup.vdproj  Visual Studio Setup Project（生成 MSI）
 WarThunderDDL.exe            启动器（.NET 10 WinForms host）
 WarThunderDDL.dll            C# 薄宿主
 WarThunderDDL.Core.dll       C++/CLI 核心（窗口 / WebView2 / 桥接 / 任务 / 注入）
@@ -481,7 +497,7 @@ LICENSE                      GPL-3.0
 首次需要扫描 CDK 的 `content` 资源并建立缓存（约 10 秒起，视磁盘与资源数量而定）。之后启动会直接读缓存。
 
 **导出提示 Permission denied**  
-把工具解压到用户可写目录，或把输出目录改到 `D:/` 下自己的文件夹；不要直接导出到游戏安装目录。
+默认安装目录和默认导出目录都在当前用户目录下，通常可直接写入；如果手动把输出目录改到受保护目录（例如 `Program Files` 或游戏安装目录），请换回用户目录（如「文档」）再试。
 
 **启动编辑器没有中文**  
 确认设置中「中文注入」已开启，且 `tools/inject/cdktrans.dll`、`injector.exe`、`dict.tsv` 存在；部分 CDK 版本 RVA 不同，需要重新编译 hook。
@@ -507,6 +523,7 @@ LICENSE                      GPL-3.0
 
 ### v2.0.3
 
+- 新增 MSI 安装包（Visual Studio Setup Project），安装到当前用户目录，自动创建桌面与开始菜单快捷方式。
 - 新增 GitHub 集成：侧栏与「关于」页可直接打开仓库、Issues、Releases。
 - 标题栏显示 `.NET / Python / 游戏` 版本，侧栏显示 CDK 版本与全部已关联路径。
 - 首页改为纯图梗图轮播（含动态 GIF，15 秒切换，点击下一张）。
