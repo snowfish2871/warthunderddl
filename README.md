@@ -388,6 +388,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ./build.ps1
 
 生成结果：`dist\WarThunderDDL_v2.0.3.msi` 与启动引导 `dist\setup.exe`。
 
+> 生成 MSI 前需先运行 `build.ps1`，并确认 `build/app/tools/python` 与 `build/app/tools/inject` 已就位。源码仓库不包含这两项二进制运行时：可从已安装版本或二进制发布包复制；缺少时 `package.ps1` 会明确报错。
+
 ### 源码包说明
 
 - 包含：全部 C++/CLI 与 C# 源码、`WarThunderDDL.sln`、`assets/web`（含梗图与字体）、`backend/ddl_backend.py`、`tools/exporter`、`tools/blender_addon`、`third_party/webview2`、`docs/screenshots`、`README.md`、`LICENSE`。

@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $App = Join-Path $Root 'build\app'
 $Dist = Join-Path $Root 'dist'
@@ -10,6 +10,20 @@ $Msi = Join-Path $Dist ($Name + '.msi')
 if (-not (Test-Path $App)) { throw ('app folder not found: ' + $App) }
 if (-not (Test-Path (Join-Path $App 'WarThunderDDL.exe'))) { throw 'build first: WarThunderDDL.exe missing' }
 if (-not (Test-Path $Setup)) { throw ('setup project not found: ' + $Setup) }
+
+$required = @(
+    'WarThunderDDL.exe',
+    'tools\python\python.exe',
+    'tools\inject\injector.exe',
+    'tools\inject\cdktrans.dll',
+    'tools\inject\dict.tsv',
+    'tools\exporter\export_dag.py'
+)
+foreach ($rel in $required) {
+    if (-not (Test-Path (Join-Path $App $rel))) {
+        throw ('安装包载荷缺失: build/app/' + $rel + '。请先运行 build.ps1，并把 tools/python 与 tools/inject 复制到 build/app/tools 后再打包。')
+    }
+}
 
 New-Item -ItemType Directory -Path $Dist -Force | Out-Null
 
