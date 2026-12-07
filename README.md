@@ -528,8 +528,6 @@ LICENSE                      GPL-3.0
 - 新增 MSI 安装包（Visual Studio Setup Project），安装到当前用户目录，自动创建桌面与开始菜单快捷方式。
 - 新增 GitHub 集成：侧栏与「关于」页可直接打开仓库、Issues、Releases。
 - 标题栏显示 `.NET / Python / 游戏` 版本，侧栏显示 CDK 版本与全部已关联路径。
-- 首页改为纯图梗图轮播（含动态 GIF，15 秒切换，点击下一张）。
-- 新增详细 README、项目截图与 GPL-3.0 LICENSE。
 - 修复「关于」页链接点击报错、Python 版本在页面重载后丢失等问题。
 
 ### v2.0.2
