@@ -68,6 +68,7 @@ const EN = {
   '启动 IDA 8.3':'Launch IDA 8.3','启动 x64dbg':'Launch x64dbg','打开 Blender':'Open Blender',
   '工具启动':'Tool launcher','调用已配置的 CDK 与反编译工具':'Launch the configured CDK and reverse-engineering tools','浏览模型 / 贴图 / 特效':'Browse models / textures / effects','编辑地图与摆放物件':'Edit maps and place objects','编辑任务 / 触发器 / 目标':'Edit missions / triggers / objectives','直接用 Blender 打开 .blend':'Open .blend files directly in Blender','反汇编与静态分析':'Disassembly and static analysis','动态调试与断点':'Dynamic debugging and breakpoints',
   '正在导出':'Exporting','导出完成':'Export complete','导出失败':'Export failed',
+  '运行中':'Running','已完成':'Done','失败':'Failed','待开始':'Pending',
   '确定':'OK','关闭':'Close','提示':'Notice','错误':'Error','成功':'Success','加载中…':'Loading…','就绪':'Ready',
   '暂无数据':'No data','暂无日志':'No log yet','选择一条记录查看详情。':'Select a row to inspect details.',
   '搜索':'Search','筛选':'Filter','重置':'Reset','更多':'More','上一页':'Prev','下一页':'Next','页':'Page',

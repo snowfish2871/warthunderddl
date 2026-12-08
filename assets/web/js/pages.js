@@ -268,6 +268,7 @@ PAGES.assets = {
     $('#assetNext').addEventListener('click', function(){ const pages = Math.ceil(state.catalog.total / state.catalog.pageSize); if (state.catalog.page < pages) { state.catalog.page++; loadAssets(); } });
     loadAssetFacets().then(loadAssets);
     renderInspector();
+    bindAssetJobConsole(state.assetJobId);
   }
 };
 function inspectorEmpty() {
@@ -368,6 +369,7 @@ function renderInspector() {
       '<div class="mini-console"><div class="lc-head"><span>' + t('导出日志') + '</span><span id="assetJobStatus">' + t('就绪') + '</span></div><div class="logbox" id="assetJobLog2" data-job-console="auto" style="height:132px">' + '<div class="log-empty">' + t('暂无日志') + '</div></div></div>' +
     '</div>';
   bindInspector(r);
+  bindAssetJobConsole(state.assetJobId);
 }
 function bindInspector(r) {
   const outBtn = $('#expOutBtn'); if (outBtn) outBtn.addEventListener('click', async function(){ const p = await pickFolder(readInput('expOut')); if (p) { $('#expOut').value = p; state.assetOutDir = p; } });
@@ -378,6 +380,35 @@ function bindInspector(r) {
   const b4 = $('#btnUe5'); if (b4) b4.addEventListener('click', function(){ exportModel(r, 'ue5'); });
   const b5 = $('#btnOpenOut'); if (b5) b5.addEventListener('click', function(){ openFolder(readInput('expOut') || defaultOutputDir()); });
   $$('#expLod, #expTex, #expComplete, #expLevel, #expWeather', document).forEach(function(el){ el.addEventListener('change', snapshotAssetOptions); });
+}
+function updateAssetJobStatus(text) {
+  const st = $('#assetJobStatus'); if (st) st.textContent = t(text);
+  const badge = $('#assetJobLog-status'); if (badge) badge.textContent = t(text);
+}
+function bindAssetJobConsole(id) {
+  if (!id) return;
+  state.assetJobId = id;
+  ['#assetJobLog2', '#assetJobLog'].forEach(function(sel) {
+    const box = $(sel);
+    if (box) attachJobConsole(id, box);
+  });
+  const job = state.jobs[id];
+  if (job && job.done) updateAssetJobStatus(job.code === 0 ? '已完成' : '失败');
+  else updateAssetJobStatus('运行中');
+}
+function prepareAssetJobConsole() {
+  ['#assetJobLog2', '#assetJobLog'].forEach(function(sel) {
+    const box = $(sel);
+    if (box) mountLogBox(box, []);
+  });
+  updateAssetJobStatus('运行中');
+}
+function watchAssetJob(id) {
+  const off = on('job:done', function(ev) {
+    if (ev.jobId !== id) return;
+    off();
+    updateAssetJobStatus(ev.ok ? '已完成' : '失败');
+  });
 }
 function snapshotAssetOptions() {
   state.expLod = readInput('expLod'); state.expTex = readChecked('expTex'); state.expComplete = readChecked('expComplete'); state.expLevel = readChecked('expLevel'); state.expWeather = readInput('expWeather'); state.expTexDir = readInput('expTexDir'); state.assetOutDir = readInput('expOut');
@@ -411,10 +442,10 @@ async function exportModel(r, mode) {
     label = '导出 OBJ：' + r.name;
   }
   try {
-    const log = $('#assetJobLog2'); if (log) mountLogBox(log, []);
+    prepareAssetJobConsole();
     const id = await startJob({ kind: mode, label: label, args: args });
-    if (log) attachJobConsole(id, log);
-    const st = $('#assetJobStatus'); if (st) st.textContent = t('正在导出');
+    bindAssetJobConsole(id);
+    watchAssetJob(id);
     pushLog('hint', label);
     toast(t('任务已开始'), 'ok');
     emit('job:started', { id: id, label: label });
@@ -427,7 +458,10 @@ async function assetsAction(act) {
   } else if (act === 'build-catalog') {
     if (!startupReady()) { toast(t('请先在设置中配置目录'), 'warn'); return; }
     try {
+      prepareAssetJobConsole();
       const id = await startJob({ kind: 'catalog', label: '建立资产目录', args: ['catalog', '--cdk', state.config.cdkDir] });
+      bindAssetJobConsole(id);
+      watchAssetJob(id);
       toast(t('任务已开始') + '：建立资产目录', 'ok');
       on('job:done', function h(ev){
         if (ev.jobId === id) { loadAssetFacets(); loadAssets(); }
