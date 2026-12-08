@@ -174,6 +174,13 @@ def _fmt(v, digits=1):
     return str(v)
 
 
+def _fmt_kg_as_t(v):
+    """Format kilograms as tonnes, rounding half-up to one decimal."""
+    if v is None:
+        return ''
+    return _fmt(int(v / 100.0 + 0.5) / 10.0, 1)
+
+
 class GameData(object):
     def __init__(self, game_dir):
         self.game_dir = os.path.abspath(game_dir)
@@ -2965,6 +2972,39 @@ def _sensor_rows(gd, unit_root):
     return sensors
 
 
+def _ground_mobility(vp):
+    """Return (forward, reverse) RB speed in km/h from engine + gearbox.
+
+    The maxFwdSpeed / maxRevSpeed fields on a ground unit are AI/limit hints.
+    For example Leopard 2AV stores 75/10 there while its actual RB top speed
+    is 68/31 km/h.  The latter is derived from the tallest forward / reverse
+    gear, engine RPM and final drive, which is what the in-game stat card uses.
+    """
+    if not isinstance(vp, dict):
+        return None, None
+    eng = vp.get('engine') if isinstance(vp.get('engine'), dict) else {}
+    mech = vp.get('mechanics') if isinstance(vp.get('mechanics'), dict) else {}
+    rpm = _num(eng.get('maxRPM'))
+    main = _num(mech.get('mainGearRatio'))
+    side = _num(mech.get('sideGearRatio')) or 1.0
+    radius = _num(mech.get('driveGearRadius')) or _num(mech.get('defaultGearRadius'))
+    gr = mech.get('gearRatios')
+    ratios = gr.get('ratio') if isinstance(gr, dict) else gr
+    if not rpm or not main or not radius or not isinstance(ratios, list):
+        return None, None
+    pos = [v for v in (_num(x) for x in ratios) if v is not None and v > 0]
+    neg = [abs(v) for v in (_num(x) for x in ratios) if v is not None and v < 0]
+
+    def kph(ratio):
+        if not ratio:
+            return None
+        wheel_rps = (rpm / 60.0) / (main * side * ratio)
+        return int(round(wheel_rps * (2.0 * math.pi * radius) * 3.6))
+
+    return (kph(min(pos)) if pos else None,
+            kph(min(neg)) if neg else None)
+
+
 def _vehicle_rows(kind, root, perf_root, fm_root=None):
     rows = []
     add = rows.append
@@ -3006,22 +3046,52 @@ def _vehicle_rows(kind, root, perf_root, fm_root=None):
         empty_mass = _num(fm_mass.get('EmptyMass')) or empty_mass
         max_mass = _num(fm_mass.get('Takeoff')) or max_mass
         fuel_mass = _num(fm_mass.get('MaxFuelMass0')) or _num(fm_mass.get('MaxFuelMassExternal0'))
+    is_air = kind in ('飞机', '直升机')
+    is_ground = kind == '坦克'
+    root_mass = _num(root.get('mass'))
+    if is_ground:
+        # Ground unit root 'mass' is a gameplay/AI hint (often a round 47/50 t
+        # placeholder), not the stat-card weight: T-80U has root mass=50 t
+        # while Wiki/stat card show 46 t.  The card weight is Empty + Fuel.
+        if isinstance(vp, dict):
+            m = vp.get('Mass')
+            if isinstance(m, dict):
+                g_empty = _num(m.get('Empty'))
+                g_fuel = _num(m.get('Fuel'))
+                if g_empty is not None:
+                    max_mass = g_empty + (g_fuel or 0.0)
+                else:
+                    takeoff = _num(m.get('TakeOff'))
+                    if takeoff is not None:
+                        max_mass = takeoff
+        if max_mass is None:
+            max_mass = root_mass
+        if max_mass is not None and empty_mass is not None and max_mass < empty_mass:
+            max_mass = empty_mass
     # A "standard" loaded weight (empty + internal fuel) is used for ratios.
-    standard_mass = (empty_mass + fuel_mass) if (empty_mass and fuel_mass) else (empty_mass or max_mass)
-    if (kind == '飞机' or kind == '直升机'):
+    if is_air:
+        standard_mass = (empty_mass + fuel_mass) if (empty_mass and fuel_mass) else (empty_mass or max_mass)
+    else:
+        standard_mass = None
+    if is_air:
         if max_mass is not None:
             row('最大重量（含最大挂载） / Max weight (max loadout)', '%s' % _fmt(max_mass / 1000.0, 2), 't')
         if empty_mass is not None:
             row('空重 / Empty mass', '%s' % _fmt(empty_mass / 1000.0, 2), 't')
         if standard_mass is not None and (max_mass is None or abs(standard_mass - max_mass) > 1.0):
             row('标准重量（空重+内油） / Standard weight', '%s' % _fmt(standard_mass / 1000.0, 2), 't')
+    elif is_ground:
+        if max_mass is not None:
+            row('最大重量（战斗全重） / Max weight (combat)', '%s' % _fmt_kg_as_t(max_mass), 't')
+        if empty_mass is not None and (max_mass is None or abs(empty_mass - max_mass) > 1.0):
+            row('空重 / Empty mass', '%s' % _fmt_kg_as_t(empty_mass), 't')
     else:
         if max_mass is not None:
             row('最大重量（含最大挂载） / Max weight (max loadout)', '%s' % _fmt(max_mass / 1000.0, 2), 't')
-        if empty_mass is not None and (max_mass is None or abs(empty_mass - max_mass) > 1.0):
+        if empty_mass is not None:
             row('空重 / Empty mass', '%s' % _fmt(empty_mass / 1000.0, 2), 't')
     mass = max_mass
-    ratio_mass = standard_mass or empty_mass or max_mass
+    ratio_mass = (standard_mass or empty_mass or max_mass) if is_air else (max_mass or empty_mass or standard_mass)
 
     speed = _num(root.get('maxFwdSpeed'))
     rev = _num(root.get('maxRevSpeed'))
@@ -3040,7 +3110,13 @@ def _vehicle_rows(kind, root, perf_root, fm_root=None):
                 row('主机功率 / Engines', '%s' % _fmt(hpw), 'hp')
                 if ratio_mass:
                     row('功重比（标准重量） / Power-to-weight (standard)', '%s' % _fmt(hpw / (ratio_mass / 1000.0), 1), 'hp/t')
-    if kind == '飞机' or kind == '直升机':
+    if is_ground and isinstance(vp, dict):
+        gfwd, grev = _ground_mobility(vp)
+        if gfwd is not None:
+            speed = gfwd
+        if grev is not None:
+            rev = grev
+    if is_air:
         if isinstance(perf_root, dict):
             alts = perf_root.get('altSpecs')
             if isinstance(alts, dict):
@@ -3133,6 +3209,7 @@ def _vehicle_rows(kind, root, perf_root, fm_root=None):
         per_type = max(1, int(round(float(engine_count) / type_count)))
         thrust_sum = 0.0
         ab_sum = 0.0
+        ab_present = False
         power_sum = 0.0
         rpm_max = None
         eng_type = None
@@ -3149,11 +3226,14 @@ def _vehicle_rows(kind, root, perf_root, fm_root=None):
             if isinstance(tm, dict):
                 th = _num(tm.get('ThrustMax0')) or th
             boost = _num(main.get('AfterburnerBoost')) or 1.0
+            if boost > 1.0001:
+                ab_present = True
             if th is not None:
                 # Dagor stores jet thrust in kgf in these files
                 th_n = th * 9.80665
                 thrust_sum += th_n * per_type
-                ab_sum += th_n * boost * per_type
+                if boost > 1.0001:
+                    ab_sum += th_n * boost * per_type
             pw = _num(main.get('Power')) or _num(main.get('ShaftPower'))
             if pw is not None and 'prop' in str(eng_type or '').lower():
                 power_sum += pw * per_type
@@ -3166,9 +3246,12 @@ def _vehicle_rows(kind, root, perf_root, fm_root=None):
                 row('发动机类型 / Engine type', str(eng_type))
             if thrust_sum:
                 row('军用推力 / Dry thrust', '%s' % _fmt(thrust_sum / 1000.0, 1), 'kN')
-                row('加力推力 / Afterburner thrust', '%s' % _fmt(ab_sum / 1000.0, 1), 'kN')
+                tw_thrust = thrust_sum
+                if ab_present and ab_sum > thrust_sum:
+                    row('加力推力 / Afterburner thrust', '%s' % _fmt(ab_sum / 1000.0, 1), 'kN')
+                    tw_thrust = ab_sum
                 if ratio_mass:
-                    row('推重比（标准重量） / Thrust-to-weight (standard)', '%s' % _fmt(ab_sum / (ratio_mass * 9.81), 2), '')
+                    row('推重比（标准重量） / Thrust-to-weight (standard)', '%s' % _fmt(tw_thrust / (ratio_mass * 9.81), 2), '')
             if power_sum:
                 row('总功率 / Total power', '%s' % _fmt(power_sum, 0), 'hp')
                 if ratio_mass:
