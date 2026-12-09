@@ -57,6 +57,8 @@ namespace WarThunderDDL {
         StreamWriter^ input;
         IBackendSink^ sink;
         String^ root;
+        String^ lastPython;
+        String^ lastScript;
         bool stopping;
         void OnOut(Object^ sender, DataReceivedEventArgs^ e);
         void OnErr(Object^ sender, DataReceivedEventArgs^ e);
@@ -67,7 +69,7 @@ namespace WarThunderDDL {
         bool Running();
         void Send(String^ line);
         void Stop();
-        void Restart();
+        bool Restart();
     };
 
     public interface class IJobSink {

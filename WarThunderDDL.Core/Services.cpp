@@ -249,6 +249,8 @@ namespace WarThunderDDL {
     BackendClient::BackendClient(IBackendSink^ s, String^ toolRoot) {
         sink = s;
         root = toolRoot;
+        lastPython = nullptr;
+        lastScript = nullptr;
         stopping = false;
         proc = nullptr;
         input = nullptr;
@@ -284,6 +286,8 @@ namespace WarThunderDDL {
             input = proc->StandardInput;
             proc->BeginOutputReadLine();
             proc->BeginErrorReadLine();
+            lastPython = python;
+            lastScript = scriptPath;
             return true;
         } catch (Exception^ ex) {
             sink->OnBackendLine("{\"event\":\"backend.error\",\"message\":" + JsonUtil::Quote(ex->Message) + "}");
@@ -324,7 +328,14 @@ namespace WarThunderDDL {
         proc = nullptr;
         input = nullptr;
     }
-    void BackendClient::Restart() { Stop(); }
+    bool BackendClient::Restart() {
+        String^ python = lastPython;
+        String^ script = lastScript;
+        Stop();
+        if (String::IsNullOrWhiteSpace(python) || !File::Exists(python) ||
+            String::IsNullOrWhiteSpace(script) || !File::Exists(script)) return false;
+        return Start(python, script);
+    }
 
     // ------------------------------------------------------------- JobManager
     JobManager::JobManager(IJobSink^ s) {

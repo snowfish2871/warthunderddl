@@ -506,9 +506,9 @@ namespace WarThunderDDL {
             return;
         }
         if (method == "backend.restart") {
-            backend->Stop();
-            backendStarted = false;
-            StartBackend();
+            bool restarted = backend->Restart();
+            backendStarted = restarted && backend->Running();
+            if (!backendStarted) StartBackend();
             ReplyOk(id, "{\"running\":" + (backend->Running() ? "true" : "false") + "}");
             return;
         }
