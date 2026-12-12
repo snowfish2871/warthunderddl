@@ -1213,6 +1213,231 @@ function renderSettingsIssues() {
   box.innerHTML = issues.map(function(x){ return '<div class="issue"><span class="bad-dot">' + icon('alert', 14) + '</span><div>' + esc(x) + '</div></div>'; }).join('');
 }
 
+
+/* ============================ TECH TREE ============================ */
+const TECH_COUNTRIES = ['美国','德国','苏联','英国','日本','中国','意大利','法国','瑞典','以色列'];
+const TECH_MODES = ['陆军','直升机','航空','海军','海防艇'];
+const TECH_MODE_KIND = {'陆军':'坦克','直升机':'直升机','航空':'飞机','海军':'舰船','海防艇':'舰船'};
+function techState() {
+  if (!state.tech) state.tech = { country: '德国', mode: '陆军', data: null, loading: false, rank: 0, q: '', selected: null };
+  return state.tech;
+}
+function techRoman(n) { return ['','I','II','III','IV','V','VI','VII','VIII','IX','X'][n] || ''; }
+function techModesFor(country) {
+  const d = (techState().data || {}).countries || [];
+  const hit = d.find(function(x){ return x.name === country; });
+  return hit && hit.modes && hit.modes.length ? hit.modes : TECH_MODES;
+}
+function syncTechModes() {
+  const modes = techModesFor(techState().country);
+  $$('#techModes .tab').forEach(function(b){
+    const on = modes.indexOf(b.dataset.mode) >= 0;
+    b.disabled = !on;
+    b.style.opacity = on ? '' : '.35';
+    b.style.pointerEvents = on ? '' : 'none';
+  });
+}
+function techNodeGrid(nodes, depth) {
+  return '<div class="tree-nodes' + (depth ? ' depth-2' : '') + '">' + nodes.map(techNodeCard).join('') + '</div>';
+}
+function techNodeCard(n) {
+  const has = !!n.preview;
+  const art = has ? '<img loading="lazy" src="' + escAttr(n.preview) + '" alt="">' : icon(n.group ? 'layers' : 'box', 27);
+  return '<button type="button" class="tree-node' + (n.group ? ' group' : '') + (n.premium ? ' premium' : '') + '" data-unit="' + escAttr(n.id) + '">' +
+    '<span class="tn-art">' + art + (n.rank ? '<i class="tn-rank">' + esc(n.rank_label || techRoman(n.rank)) + '</i>' : '') + (n.group ? '<i class="tn-count">' + (n.child_count || 0) + '</i>' : '') + '</span>' +
+    '<span class="tn-txt"><b>' + esc(n.name) + '</b><small>' + esc(n.name_en || n.id) + '</small></span></button>';
+}
+function techFilterNodes(nodes, rank, q) {
+  const qn = String(q || '').toLowerCase();
+  return (nodes || []).map(function(n){
+    if (n.group) {
+      const kids = techFilterNodes(n.children || [], rank, q);
+      if (!kids.length) return null;
+      return Object.assign({}, n, { children: kids, child_count: kids.length, preview: kids[0].preview || n.preview });
+    }
+    if (rank && Number(n.rank) !== Number(rank)) return null;
+    if (qn && ((n.name || '') + ' ' + (n.name_en || '') + ' ' + n.id).toLowerCase().indexOf(qn) < 0) return null;
+    return n;
+  }).filter(Boolean);
+}
+function renderTechBody() {
+  const box = $('#techBody'); if (!box) return;
+  const s = techState();
+  if (s.loading) { box.innerHTML = '<div class="tree-loading"><span class="spin"></span><b>' + t('正在读取科技树与载具预览图') + '</b><div class="hint">' + t('首次打开会从 ui/tex.vromfs.bin 提取缩略图，可能需要几秒') + '</div></div>'; return; }
+  if (!s.data) { box.innerHTML = '<div class="empty">' + icon('alert', 34) + '<div>' + t('科技树加载失败') + '</div><button class="btn primary sm" id="techRetry">' + icon('refresh', 14) + t('重试') + '</button></div>'; const b = $('#techRetry'); if (b) b.addEventListener('click', loadTech); return; }
+  const cols = (s.data.columns || []).map(function(col){
+    const nodes = techFilterNodes(col.nodes || [], s.rank, s.q);
+    if (!nodes.length) return '';
+    return '<div class="tree-col" data-col="' + col.index + '"><div class="tree-col-head"><span>' + t('研发线') + ' ' + (col.index + 1) + '</span><small>' + nodes.length + '</small></div>' + techNodeGrid(nodes) + '</div>';
+  }).filter(Boolean);
+  const shown = techFilterNodes([].concat.apply([], (s.data.columns || []).map(function(c){ return c.nodes || []; })), s.rank, s.q).length;
+  box.innerHTML = (shown ? '<div class="tree-board">' + cols.join('') + '</div>' : '<div class="empty">' + icon('search', 36) + '<div>' + t('没有符合筛选条件的载具') + '</div></div>') +
+    '<div class="tree-foot"><span>' + countryFlag(s.country) + ' ' + esc(s.country) + ' · ' + esc(s.mode) + ' · ' + t('共') + ' ' + fmt.int(s.data.total) + ' ' + t('项') + '</span><span class="hint">' + t('缩略图来自游戏内 ui/tex.vromfs.bin；游戏数据不含 BR，徽标显示等级') + '</span></div>';
+  $$('.tree-node', box).forEach(function(el){ el.addEventListener('click', function(){ techOpenUnit(el.dataset.unit); }); });
+}
+async function loadTech() {
+  const s = techState();
+  s.loading = true; s.data = null;
+  renderTechBody();
+  try {
+    const d = await bq('tree.get', { country: s.country, mode: s.mode }, 300000);
+    s.data = d; s.loading = false;
+    syncTechModes();
+    renderTechBody();
+  } catch (e) {
+    s.loading = false;
+    toast(t('科技树加载失败') + '：' + e.message, 'err');
+    renderTechBody();
+    const box = $('#techBody'); if (box) box.innerHTML = '<div class="empty">' + icon('alert', 34) + '<div>' + esc(e.message) + '</div><button class="btn primary sm" id="techRetry">' + icon('refresh', 14) + t('重试') + '</button></div>';
+    const b = $('#techRetry'); if (b) b.addEventListener('click', loadTech);
+  }
+}
+function techFindNode(id, nodes) {
+  nodes = nodes || [].concat.apply([], ((techState().data || {}).columns || []).map(function(c){ return c.nodes || []; }));
+  for (const n of nodes) {
+    if (n.id === id) return n;
+    if (n.group) { const hit = techFindNode(id, n.children || []); if (hit) return hit; }
+  }
+  return null;
+}
+function techOpenUnit(id) {
+  const n = techFindNode(id); if (!n) return;
+  const s = techState();
+  const kids = n.group ? (n.children || []) : [];
+  let body = '<div class="tech-detail">' +
+    '<div class="td-preview">' + (n.preview ? '<img src="' + escAttr(n.preview) + '" alt="">' : icon('box', 60)) + '</div>' +
+    '<div class="td-meta"><h3>' + esc(n.name) + '</h3><div class="td-en">' + esc(n.name_en || '') + '</div>' +
+    '<div class="td-badges">' + (n.rank ? '<span class="badge blue">' + t('等级') + ' ' + esc(n.rank_label || techRoman(n.rank)) + '</span>' : '') + '<span class="badge">' + esc(s.country) + '</span><span class="badge">' + esc(s.mode) + '</span>' + (n.premium ? '<span class="badge amber">' + t('特殊载具') + '</span>' : '') + '</div>' +
+    '<div class="td-id mono">' + esc(n.id) + '</div>' +
+    '<div class="row mt12" style="flex-wrap:wrap"><button class="btn primary sm" id="techStats">' + icon('chart', 14) + t('查看数值资料') + '</button><button class="btn sm" id="techSkin">' + icon('palette', 14) + t('导出涂装模板') + '</button></div></div></div>';
+  if (kids.length) body += '<div class="hr"></div><div class="section-title" style="margin-top:4px"><h3>' + icon('layers', 16) + t('文件夹内载具') + '</h3></div>' + '<div class="tree-children">' + kids.map(techNodeCard).join('') + '</div>';
+  const modal = openModal({ title: n.group ? t('载具文件夹') : t('载具预览'), icon: n.group ? 'layers' : 'box', subtitle: n.id, width: 'wide', body: body, actions: [{ label: t('关闭') }] });
+  $$('.tree-node', modal.el).forEach(function(el){ el.addEventListener('click', function(){ modal.close(); techOpenUnit(el.dataset.unit); }); });
+  const st = $('#techStats', modal.el); if (st) st.addEventListener('click', function(){
+    state.statsAsset = { name: n.id, kind: TECH_MODE_KIND[s.mode] || '', country: s.country, pack: '' };
+    state.stats = null; state.statsTab = 'vehicle'; modal.close(); navigate('stats');
+  });
+  const sk = $('#techSkin', modal.el); if (sk) sk.addEventListener('click', function(){ modal.close(); exportSkinTemplate(n.id); });
+}
+async function exportSkinTemplate(unit) {
+  if (!unit) { toast(t('请先选择载具'), 'warn'); return; }
+  let outDir = '';
+  try { outDir = await pickFolder(defaultOutputDir('涂装模板')); } catch (e) {}
+  if (!outDir) return;
+  const btn = $('#skinTemplateBtn'); if (btn) btn.disabled = true;
+  toast(t('正在导出默认贴图与涂装模板，请稍候…'), 'ok');
+  try {
+    const d = await bq('skins.template', { unit: unit, out_dir: joinPath(outDir, unit) }, 600000);
+    pushLog('涂装模板：' + d.blk + '（' + d.textures + ' 张贴图）');
+    toast(t('涂装模板已导出') + '：' + d.out_dir, 'ok');
+    await call('shell.openFolder', { path: d.out_dir });
+  } catch (e) { toast(t('导出涂装模板失败') + '：' + e.message, 'err'); }
+  finally { if (btn) btn.disabled = false; }
+}
+PAGES.tech = {
+  render: function() {
+    const s = techState();
+    return '<div class="page">' + pageHead('list', t('科技树'), t('按国家与机种还原官方研发树，载具图标来自游戏内预览图'),
+      '<button class="btn ghost sm" id="techTheme">' + icon('palette', 14) + t('切换主题') + '</button><button class="btn sm" id="techRefresh">' + icon('refresh', 14) + t('刷新') + '</button>') +
+      '<div class="card tree-shell"><div class="toolbar tech-toolbar">' +
+      '<div class="field"><span>' + t('国家') + '</span><select class="select" id="techCountry">' + TECH_COUNTRIES.map(function(c){ return '<option' + (s.country === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></div>' +
+      '<div class="tabs" id="techModes">' + TECH_MODES.map(function(m){ return '<button class="tab' + (s.mode === m ? ' active' : '') + '" data-mode="' + m + '">' + t(m) + '</button>'; }).join('') + '</div>' +
+      '<div class="field"><span>' + t('等级') + '</span><select class="select" id="techRank"><option value="0">' + t('全部等级') + '</option>' + [1,2,3,4,5,6,7,8].map(function(r){ return '<option value="' + r + '"' + (Number(s.rank) === r ? ' selected' : '') + '>' + techRoman(r) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="spacer"></div><div class="search" style="max-width:260px"><span>' + icon('search', 14) + '</span><input class="input" id="techQ" placeholder="' + t('搜索载具名称 / ID') + '" value="' + escAttr(s.q) + '"></div></div>' +
+      '<div id="techBody"><div class="tree-loading"><span class="spin"></span><b>' + t('正在读取科技树') + '</b></div></div></div></div>';
+  },
+  mount: function() {
+    const s = techState();
+    $('#techCountry').addEventListener('change', function(){
+      s.country = this.value;
+      const modes = techModesFor(s.country);
+      if (modes.indexOf(s.mode) < 0) s.mode = modes[0] || '陆军';
+      syncTechModes();
+      loadTech();
+    });
+    $$('#techModes .tab').forEach(function(b){ b.addEventListener('click', function(){ s.mode = b.dataset.mode; $$('#techModes .tab').forEach(function(x){ x.classList.remove('active'); }); b.classList.add('active'); loadTech(); }); });
+    $('#techRank').addEventListener('change', function(){ s.rank = Number(this.value) || 0; renderTechBody(); });
+    $('#techQ').addEventListener('input', debounce(function(){ s.q = this.value.trim(); renderTechBody(); }, 220));
+    $('#techRefresh').addEventListener('click', loadTech);
+    $('#techTheme').addEventListener('click', toggleTheme);
+    loadTech();
+  }
+};
+
+/* ============================ SKIN WORKSHOP ============================ */
+function skinsState() {
+  if (!state.skins) state.skins = { rows: [], root: '', count: 0, loading: false, q: '', selected: null, totalTextures: 0 };
+  return state.skins;
+}
+function skinCard(r) {
+  const art = r.preview ? '<img loading="lazy" src="' + escAttr(r.preview) + '" alt="">' : icon('palette', 24);
+  return '<button type="button" class="skin-card" data-path="' + escAttr(r.path) + '"><span class="sk-art">' + art + '</span><span class="sk-txt"><b>' + esc(r.name) + '</b><small>' + esc(r.unit) + ' · ' + r.textures + ' ' + t('张贴图') + ' · ' + fmt.bytes(r.size) + '</small><em>' + esc(r.folder || t('UserSkins 根目录')) + '</em></span></button>';
+}
+function renderSkins() {
+  const s = skinsState();
+  const box = $('#skinsBody'); if (!box) return;
+  if (s.loading) { box.innerHTML = '<div class="tree-loading"><span class="spin"></span><b>' + t('正在扫描 UserSkins') + '</b></div>'; return; }
+  const qn = s.q.toLowerCase();
+  const rows = (s.rows || []).filter(function(r){ return !qn || ((r.name || '') + ' ' + (r.unit || '') + ' ' + (r.folder || '')).toLowerCase().indexOf(qn) >= 0; });
+  if (!rows.length) { box.innerHTML = '<div class="empty">' + icon('palette', 38) + '<b>' + t('还没有自定义涂装') + '</b><div>' + t('可以把现成涂装文件夹导入 UserSkins，也可以从科技树导出默认涂装模板') + '</div><button class="btn primary sm mt12" id="skinsImportEmpty">' + icon('upload', 14) + t('导入涂装文件夹') + '</button></div>'; const b = $('#skinsImportEmpty'); if (b) b.addEventListener('click', skinsImport); return; }
+  box.innerHTML = '<div class="skin-grid">' + rows.map(skinCard).join('') + '</div>' +
+    '<div class="tree-foot"><span>' + t('共') + ' ' + rows.length + ' ' + t('套涂装') + ' · ' + fmt.int(s.totalTextures) + ' ' + t('张贴图') + '</span><span class="hint mono">' + esc(s.root) + '</span></div>';
+  $$('.skin-card', box).forEach(function(el){ el.addEventListener('click', function(){ skinsOpen(el.dataset.path); }); });
+}
+async function loadSkins() {
+  const s = skinsState(); s.loading = true; renderSkins();
+  try {
+    const d = await bq('skins.list', {}, 300000);
+    s.rows = d.skins || []; s.root = d.root || ''; s.count = d.count || 0; s.totalTextures = d.total_textures || 0;
+  } catch (e) { toast(t('读取涂装失败') + '：' + e.message, 'err'); s.rows = []; }
+  s.loading = false; renderSkins();
+}
+async function skinsImport() {
+  let src = '';
+  try { src = await pickFolder(state.config.gameDir ? joinPath(state.config.gameDir, 'UserSkins') : ''); } catch (e) {}
+  if (!src) return;
+  const body = '<div class="field"><label>' + t('皮肤名称') + '</label><input class="input" id="skinImportName" value="' + escAttr(src.split(/[\\/]/).pop() || 'custom_skin') + '"><div class="hint mt8">' + t('会把整个文件夹复制到游戏目录的 UserSkins 下，不会修改游戏本体。') + '</div></div>';
+  const modal = openModal({ title: t('导入自定义涂装'), icon: 'upload', width: 'narrow', body: body, actions: [{ label: t('取消'), kind: 'ghost' }, { label: t('导入'), kind: 'primary', onClick: async function(){
+    const name = $('#skinImportName').value.trim();
+    try {
+      const d = await bq('skins.import', { source: src, name: name }, 120000);
+      modal.close(); toast(t('已导入到 UserSkins') + '：' + d.name, 'ok'); pushLog('导入涂装：' + d.dest); await loadSkins();
+    } catch (e) { toast(t('导入失败') + '：' + e.message, 'err'); }
+  } }] });
+}
+async function skinsOpen(path) {
+  try {
+    const d = await bq('skins.detail', { path: path }, 120000);
+    const entries = (d.entries || []).map(function(e){ return '<tr><td>' + esc(e._kind || '') + '</td><td class="mono">' + esc(e.from || '') + '</td><td class="mono">' + esc(e.to || '') + '</td><td>' + esc(e.param || '') + '</td></tr>'; }).join('');
+    const files = (d.files || []).map(function(f){ return '<tr><td class="mono">' + esc(f.name) + '</td><td>' + esc(f.ext) + '</td><td>' + fmt.bytes(f.size) + '</td></tr>'; }).join('');
+    const body = '<div class="row" style="align-items:flex-start;gap:18px;flex-wrap:wrap"><div style="flex:1;min-width:260px"><div class="td-meta"><h3>' + esc(d.name) + '</h3><div class="mono" style="font-size:11px;color:var(--dim);margin-top:4px">' + esc(d.unit) + '</div><div class="td-badges"><span class="badge blue">' + (d.textures || 0) + ' ' + t('张贴图') + '</span><span class="badge">' + fmt.bytes(d.size) + '</span></div><div class="row mt12"><button class="btn sm" id="skinOpenFolder">' + icon('folder', 14) + t('打开文件夹') + '</button><button class="btn primary sm" id="skinDetailTemplateBtn">' + icon('download', 14) + t('导出该载具默认模板') + '</button></div></div></div></div>' +
+      '<div class="hr"></div><div class="section-title"><h3>' + icon('file', 16) + t('replace_tex 映射') + '</h3></div><div class="table-wrap"><table class="grid"><thead><tr><th>' + t('类型') + '</th><th>from</th><th>to</th><th>param</th></tr></thead><tbody>' + (entries || '<tr><td colspan="4" class="stat-empty">' + t('没有映射条目') + '</td></tr>') + '</tbody></table></div>' +
+      '<div class="section-title"><h3>' + icon('image', 16) + t('文件') + '</h3></div><div class="table-wrap" style="max-height:42vh"><table class="grid"><thead><tr><th>' + t('文件名') + '</th><th>' + t('格式') + '</th><th>' + t('大小') + '</th></tr></thead><tbody>' + files + '</tbody></table></div>';
+    const modal = openModal({ title: t('涂装详情'), icon: 'palette', subtitle: d.path, width: 'wide', body: body, actions: [{ label: t('关闭') }] });
+    $('#skinOpenFolder', modal.el).addEventListener('click', function(){ call('shell.openFolder', { path: d.dir }); });
+    $('#skinDetailTemplateBtn', modal.el).addEventListener('click', function(){ modal.close(); exportSkinTemplate(d.unit); });
+  } catch (e) { toast(e.message, 'err'); }
+}
+PAGES.skins = {
+  render: function() {
+    return '<div class="page">' + pageHead('palette', t('涂装工坊'), t('浏览 UserSkins、导入自定义涂装、导出可编辑的默认涂装模板'),
+      '<button class="btn ghost sm" id="skinsOpenDir">' + icon('folder', 14) + t('打开 UserSkins') + '</button><button class="btn sm" id="skinsRefresh">' + icon('refresh', 14) + t('刷新') + '</button><button class="btn primary sm" id="skinsImport">' + icon('upload', 14) + t('导入涂装文件夹') + '</button>') +
+      '<div class="card card-pad skin-template-bar"><div class="row" style="gap:10px;flex-wrap:wrap"><div class="stb-ic">' + icon('download', 20) + '</div><div style="flex:1;min-width:220px"><b>' + t('从载具导出默认涂装模板') + '</b><div class="hint">' + t('输入载具 ID（例如 germ_leopard_2av），工具会导出全部贴图并生成可编辑的 .blk 模板') + '</div></div><input class="input" id="skinUnitInput" placeholder="germ_leopard_2av" style="max-width:240px"><button class="btn primary sm" id="skinTemplateBtn">' + icon('download', 14) + t('导出模板') + '</button></div></div>' +
+      '<div class="toolbar" style="margin-top:14px;border:1px solid var(--stroke);border-radius:14px;background:var(--panel)"><div class="search" style="flex:1;max-width:360px"><span>' + icon('search', 14) + '</span><input class="input" id="skinsQ" placeholder="' + t('搜索皮肤名 / 载具 ID / 文件夹') + '"></div><div class="spacer"></div><div class="result-count" id="skinsCount"></div></div>' +
+      '<div id="skinsBody"></div></div>';
+  },
+  mount: function() {
+    loadSkins();
+    $('#skinsImport').addEventListener('click', skinsImport);
+    $('#skinsRefresh').addEventListener('click', loadSkins);
+    $('#skinsOpenDir').addEventListener('click', function(){ call('shell.openFolder', { path: skinsState().root || joinPath(state.config.gameDir, 'UserSkins') }); });
+    $('#skinsQ').addEventListener('input', debounce(function(){ skinsState().q = this.value.trim(); renderSkins(); }, 180));
+    const go = function(){ const u = $('#skinUnitInput').value.trim(); if (!u) { toast(t('请输入载具 ID'), 'warn'); return; } exportSkinTemplate(u); };
+    $('#skinTemplateBtn').addEventListener('click', go);
+    $('#skinUnitInput').addEventListener('keydown', function(e){ if (e.key === 'Enter') go(); });
+  }
+};
+
 /* ============================ ABOUT ============================ */
 PAGES.about = {
   render: function() {

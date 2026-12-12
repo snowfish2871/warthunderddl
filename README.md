@@ -4,7 +4,7 @@
 > 界面参考 **WinUI 3 / Fluent Design**，默认字体为「有爱魔兽圆体-M」。
 
 [![GitHub](https://img.shields.io/badge/GitHub-snowfish2871%2Fwarthunderddl-181717?logo=github)](https://github.com/snowfish2871/warthunderddl)
-[![Release](https://img.shields.io/badge/Release-v2.0.3-4f8cff)](https://github.com/snowfish2871/warthunderddl/releases)
+[![Release](https://img.shields.io/badge/Release-v2.1.0-4f8cff)](https://github.com/snowfish2871/warthunderddl/releases)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-3da639)](LICENSE)
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
 [![WebView2](https://img.shields.io/badge/WebView2-Edge-0f6cbd?logo=microsoftedge)](https://developer.microsoft.com/microsoft-edge/webview2/)
@@ -45,7 +45,7 @@
 
 ## 项目简介
 
-WarThunderDDL（War Thunder CDK 中文工作台）是一个面向 **War Thunder CDK** 的现代化中文前端。它把旧版 C# 工作台的全部能力用 **C++/CLI + .NET 10 + WebView2** 重新实现，并把资产浏览、模型/地图导出、UE5 导入、游戏内数值查询整合到一个界面中。
+WarThunderDDL（War Thunder CDK 中文工作台）是一个面向 **War Thunder CDK** 的现代化中文前端。它把旧版 C# 工作台的全部能力用 **C++/CLI + .NET 10 + WebView2** 重新实现，并把资产浏览、模型/地图导出、UE5 导入、游戏内数值查询整合到一个界面中；2.1 起还加入官方风格载具科技树、涂装工坊与主题切换。
 
 主要目标：
 
@@ -88,6 +88,30 @@ WarThunderDDL（War Thunder CDK 中文工作台）是一个面向 **War Thunder 
 
 ![弹药库](docs/screenshots/munitions.png)
 
+### 科技树
+
+按国家与机种还原官方研发树，载具图标直接使用游戏内预览图。
+
+![科技树](docs/screenshots/tech-tree.png)
+
+### 载具详情
+
+点击科技树卡片查看大图预览、等级/国家/机种信息，并可跳转数值资料或导出涂装模板。
+
+![载具详情](docs/screenshots/tech-detail.png)
+
+### 涂装工坊
+
+浏览 `UserSkins` 中的全部涂装，导入自定义涂装文件夹，或从任意载具导出带贴图的可编辑涂装模板。
+
+![涂装工坊](docs/screenshots/skins.png)
+
+### Firefly 主题
+
+标题栏可一键切换暗色 WinUI 3 与 Firefly 亮色主题，选择会保存在本地。
+
+![Firefly 主题](docs/screenshots/theme-firefly.png)
+
 ### 设置
 
 路径、语言、中文注入、环境检查与缓存状态。
@@ -112,6 +136,8 @@ WarThunderDDL（War Thunder CDK 中文工作台）是一个面向 **War Thunder 
 - **批量导出**：多选模型、多选关卡；统一 LOD/贴图/完全体/天气/输出目录；实时进度、逐项日志、可取消。
 - **数值资料**：载具与装甲、武器与炮弹、导弹与炸弹、雷达与 RWR、主动防御 APS、挂载预设、全部原始数据。
 - **弹药库**：2,441 条弹药；国家/类型筛选；名称/武器/BLK 搜索；完整字段详情弹窗。
+- **科技树**：按国家与机种（陆军、直升机、航空、海军、海防艇）还原官方研发树；游戏内 `.avif` 预览图作为载具图标；7 列研发线、等级徽标、文件夹组、名称/ID 搜索与详情弹窗。
+- **涂装工坊**：浏览 `UserSkins` 全部涂装；导入自定义涂装文件夹；从载具导出默认涂装模板（全部贴图 + 可编辑 `.blk`）。
 - **数值对比**：左右任选资产，逐字段比较，颜色标记高低与文本差异。
 - **设置 / 首次设置**：自动探测游戏、CDK、Blender、UE5、IDA、x64dbg、Python；中英切换；中文注入开关；CDK 检查。
 - **工具启动**：资产查看器、关卡编辑器、任务编辑器、Blender、IDA 8.3、x64dbg 一键启动。
@@ -122,7 +148,8 @@ WarThunderDDL（War Thunder CDK 中文工作台）是一个面向 **War Thunder 
 - 自绘无边框窗口、DWM 圆角、原生 8px 边缘缩放。
 - 实时标题栏：`.NET 版本 · Python 版本 · 游戏版本`。
 - 左侧「已关联环境」卡片：路径、运行时版本、CDK 版本与当前语言。
-- 暗色 Fluent 主题、卡片、开关、表格、Toast、模态框、进度与日志。
+- 暗色 Fluent 主题与 Firefly 亮色主题，标题栏一键切换并记住选择。
+- 卡片、开关、表格、Toast、模态框、进度与日志。
 - 中英双语界面（默认中文），首次启动提供分步向导。
 
 ### 导出
@@ -144,6 +171,8 @@ WarThunderDDL（War Thunder CDK 中文工作台）是一个面向 **War Thunder 
 | 地图关卡 | **162** 张 | `levels/*.bin` 与关卡配置 |
 | 弹药索引 | **2,441** 条 | `gamedata/weapons`、`gamedata/units` |
 | 天气预设 | **13** 组 | `weather_preset*.blk` 与关卡 environment 配置 |
+| 载具预览图 | 按需提取 | `ui/tex.vromfs.bin` 中的 `.avif` 预览图 |
+| 本机涂装 | 动态扫描 | War Thunder `UserSkins` 目录 |
 | 单位国家 | 3,000+ 单位 | `char.vromfs.bin` 的 `config/unittags.blk` |
 
 数值资料支持：载具参数、装甲部位与等效厚度、武器、炮弹（穿深/引信/后效/跳弹/二次破片）、导弹（制导/GNSS/人在回路/抗干扰/推力/射程/导引头）、炸弹、雷达/RWR/MAW/LWS/HMD、主动防御 APS、ECM、挂载预设与原始 BLK 字段。
@@ -170,7 +199,7 @@ WarThunderDDL（War Thunder CDK 中文工作台）是一个面向 **War Thunder 
 
 ### 安装包（MSI）
 
-从 [Releases](https://github.com/snowfish2871/warthunderddl/releases) 下载 `WarThunderDDL_v2.0.3.msi`，双击后按向导安装。
+从 [Releases](https://github.com/snowfish2871/warthunderddl/releases) 下载 `WarThunderDDL_v2.1.0.msi`，双击后按向导安装。
 
 - 安装到当前用户目录：`%LOCALAPPDATA%\Programs\WarThunderDDL`，无需管理员权限。
 - 自动创建**桌面快捷方式**和**开始菜单 → WarThunderDDL**。
@@ -187,7 +216,7 @@ WarThunderDDL（War Thunder CDK 中文工作台）是一个面向 **War Thunder 
 
 ### 源码包
 
-下载 `WarThunderDDL_v2.0.3_src.zip`，用 Visual Studio 打开根目录的 `WarThunderDDL.sln` 即可构建。源码包不包含构建产物、内置 Python 运行时和中文注入二进制，详见 [从源码构建](#从源码构建)。
+下载 `WarThunderDDL_v2.1.0_src.zip`，用 Visual Studio 打开根目录的 `WarThunderDDL.sln` 即可构建。源码包不包含构建产物、内置 Python 运行时和中文注入二进制，详见 [从源码构建](#从源码构建)。
 
 ---
 
@@ -254,6 +283,27 @@ WarThunderDDL（War Thunder CDK 中文工作台）是一个面向 **War Thunder 
 - 按国家筛选，或输入 `AIM-120`、`PL-12`、`M829`、`R-77` 等名称/武器名/BLK。
 - 表格显示类型、国家、制导、射程、战斗部、质量等摘要。
 - 双击或「查看详情」打开完整 BLK 字段（原始字段名 + 中文标签）。
+
+### 科技树
+
+- 按国家与机种切换：陆军、直升机、航空、海军、海防艇；没有对应机种的国家会自动禁用不可用页签。
+- 7 条研发线按等级 I–VIII 排列；文件夹组显示子节点数量，并取第一个带预览图的子节点作为封面。
+- 载具图标来自游戏内 `ui/tex.vromfs.bin` 的 `.avif` 预览图，首次加载会提取到 `<CDK>/cache/previews`。
+- 支持按载具名称、ID 或 unit 搜索；点击卡片打开详情，可直接「查看数值资料」或「导出涂装模板」。
+- 游戏数据不含 BR，卡片徽标显示等级而不是 BR。
+
+### 涂装工坊
+
+- 读取 War Thunder `UserSkins` 目录，显示涂装名、对应载具、贴图数量与总大小。
+- 「导入涂装文件夹」会把所选文件夹复制到 `UserSkins`，重名时自动追加 `_2`、`_3`。
+- 「导出默认涂装模板」输入载具 unit（例如 `germ_leopard_2av`），会导出该载具全部贴图与可编辑的 `.blk`。
+- 涂装详情列出替换贴图条目与文件列表；支持直接打开 `UserSkins` 或从详情再次导出模板。
+- 游戏支持的皮肤格式取决于载具与皮肤本身，常见为 DDS，也兼容 PNG / TGA / JPG。
+
+### 主题
+
+- 标题栏右上角一键切换「暗色 WinUI 3」与「Firefly 亮色」。
+- 选择保存在 WebView2 本地存储中，下次启动自动恢复；首次启动默认暗色。
 
 ### 数值对比
 
@@ -347,7 +397,7 @@ WarThunderDDL（War Thunder CDK 中文工作台）是一个面向 **War Thunder 
 
 ## 从源码构建
 
-源码包 `WarThunderDDL_v2.0.3_src.zip` 可直接用 Visual Studio 打开根目录的 `WarThunderDDL.sln`。
+源码包 `WarThunderDDL_v2.1.0_src.zip` 可直接用 Visual Studio 打开根目录的 `WarThunderDDL.sln`。
 
 ### 环境
 
@@ -386,7 +436,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ./build.ps1
 & "$env:ProgramFiles\Microsoft Visual Studio\18\Community\Common7\IDE\devenv.com" .\setup\WarThunderDDL.Setup.vdproj /Build Release
 ```
 
-生成结果：`dist\WarThunderDDL_v2.0.3.msi` 与启动引导 `dist\setup.exe`。
+生成结果：`dist\WarThunderDDL_v2.1.0.msi` 与启动引导 `dist\setup.exe`。
 
 > 生成 MSI 前需先运行 `build.ps1`，并确认 `build/app/tools/python` 与 `build/app/tools/inject` 已就位。源码仓库不包含这两项二进制运行时：可从已安装版本或二进制发布包复制；缺少时 `package.ps1` 会明确报错。
 
@@ -408,8 +458,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ./package-src.ps1  # 纯源�
 
 产物：
 
-- `dist/WarThunderDDL_v2.0.3.msi`（安装包，自动生成桌面与开始菜单快捷方式）
-- `dist/WarThunderDDL_v2.0.3_src.zip`（可用 VS 直接打开）
+- `dist/WarThunderDDL_v2.1.0.msi`（安装包，自动生成桌面与开始菜单快捷方式）
+- `dist/WarThunderDDL_v2.1.0_src.zip`（可用 VS 直接打开）
 
 ---
 
@@ -418,7 +468,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ./package-src.ps1  # 纯源�
 ```text
 ┌─────────────────────────────────────────────────────────────┐
 │  Web UI (HTML / CSS / JS)  ·  WinUI3 风格                    │
-│  总览 / 资源 / 地图 / 批量 / 数值 / 弹药 / 设置 / 关于        │
+│  总览 / 资源 / 地图 / 批量 / 科技树 / 数值 / 弹药 / 涂装 / 设置 / 关于 │
 └───────────────▲───────────────────────────────┬─────────────┘
                 │ window.chrome.webview          │ postMessage
                 │ (JSON 消息 {id, method, params})│
@@ -523,6 +573,14 @@ LICENSE                      GPL-3.0
 
 ## 版本历史
 
+### v2.1.0
+
+- 新增载具科技树：按国家与机种还原官方研发树，游戏内预览图作为图标，文件夹组、等级徽标、搜索与详情。
+- 新增涂装工坊：浏览 / 导入 `UserSkins`，从载具导出带全部贴图与 `.blk` 的默认涂装模板。
+- 新增 Firefly 亮色主题，标题栏一键切换并与暗色 WinUI 3 主题共存。
+- 首页保留梗图轮播，整体界面更紧凑干净。
+- 修复 `build.ps1` staging 时误删内置 `tools/python` 与 `tools/inject` 的问题。
+
 ### v2.0.3
 
 - 新增 MSI 安装包（Visual Studio Setup Project），安装到当前用户目录，自动创建桌面与开始菜单快捷方式。
@@ -583,4 +641,4 @@ Blacktea、魈宝爆炒W、aaa长钉批发、阿梅立卡、清凛
 ---
 
 **仓库**：<https://github.com/snowfish2871/warthunderddl>  
-**版本**：2.0.3 · **构建**：C++/CLI + .NET 10 + WebView2 · **界面**：WinUI 3 / Fluent 风格
+**版本**：2.1.0 · **构建**：C++/CLI + .NET 10 + WebView2 · **界面**：WinUI 3 / Fluent 风格

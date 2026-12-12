@@ -204,6 +204,10 @@ namespace WarThunderDDL {
             Directory::CreateDirectory(root);
             core->SetVirtualHostNameToFolderMapping("warthunderddl.local", root,
                 CoreWebView2HostResourceAccessKind::Allow);
+            String^ cacheRoot = Path::Combine(Paths::ToolRoot(), "cache");
+            Directory::CreateDirectory(cacheRoot);
+            core->SetVirtualHostNameToFolderMapping("warthunderddl-cache.local", cacheRoot,
+                CoreWebView2HostResourceAccessKind::Allow);
             core->WebMessageReceived += gcnew EventHandler<CoreWebView2WebMessageReceivedEventArgs^>(this, &MainForm::OnWebMessage);
             core->NavigationCompleted += gcnew EventHandler<CoreWebView2NavigationCompletedEventArgs^>(this, &MainForm::OnNavigationCompleted);
             web->Source = gcnew Uri("https://warthunderddl.local/index.html");
@@ -397,7 +401,7 @@ namespace WarThunderDDL {
 
     void MainForm::Dispatch(String^ id, String^ method, String^ paramsJson) {
         if (method == "app.init" || method == "config.get") {
-            String^ data = "{\"version\":\"2.0.3\",\"runtime\":" + RuntimeJson(cfg->CdkDir) + ",\"config\":" + ConfigJson() +
+            String^ data = "{\"version\":\"2.1.0\",\"runtime\":" + RuntimeJson(cfg->CdkDir) + ",\"config\":" + ConfigJson() +
                 ",\"issues\":" + IssuesJson() +
                 ",\"cache\":" + CacheJson() +
                 ",\"toolRoot\":" + JsonUtil::Quote(Paths::ToolRoot()) +
@@ -591,7 +595,8 @@ namespace WarThunderDDL {
 
         bool forward = method == "ping" || method == "cache.info" || method == "levels.list" ||
             method == "weather.list" || method == "stats.get" || method == "munitions.query" ||
-            method == "munitions.detail" || method == "batch.prepare" || method->StartsWith("catalog.");
+            method == "munitions.detail" || method == "batch.prepare" || method->StartsWith("catalog.") ||
+            method->StartsWith("tree.") || method->StartsWith("preview.") || method->StartsWith("skins.");
         if (forward) {
             if (!EnsureBackend()) { ReplyErr(id, "Python 后端尚未就绪，请稍后重试"); return; }
             String^ req = "{\"id\":" + id + ",\"method\":" + JsonUtil::Quote(method) + ",\"params\":" + paramsJson + "}";

@@ -1,4 +1,4 @@
-﻿#requires -Version 5.1
+#requires -Version 5.1
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $msbuild = "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe"
@@ -18,7 +18,7 @@ Copy-Item "$root\build\core\*" $app -Recurse -Force
 Copy-Item (Join-Path $webview "WebView2Loader.dll") $app -Force
 
 Write-Host "[4/5] Staging assets / backend / tools ..." -ForegroundColor Cyan
-foreach ($dir in @("assets", "backend", "tools")) {
+foreach ($dir in @("assets", "backend")) {
     $src = Join-Path $root $dir
     $dst = Join-Path $app $dir
     if (Test-Path $src) {
@@ -27,6 +27,19 @@ foreach ($dir in @("assets", "backend", "tools")) {
         Copy-Item (Join-Path $src "*") $dst -Recurse -Force
     }
 }
+# tools: merge repo tools, but never delete the bundled Python runtime / injector payload
+$toolsSrc = Join-Path $root "tools"
+$toolsDst = Join-Path $app "tools"
+New-Item -ItemType Directory -Force -Path $toolsDst | Out-Null
+foreach ($child in (Get-ChildItem $toolsSrc -Directory)) {
+    if ($child.Name -in @('python', 'inject')) { continue }
+    $dst = Join-Path $toolsDst $child.Name
+    if (Test-Path $dst) { Remove-Item $dst -Recurse -Force }
+    Copy-Item $child.FullName $dst -Recurse -Force
+}
+$pyExe = Join-Path $toolsDst 'python\python.exe'
+$injectExe = Join-Path $toolsDst 'inject\injector.exe'
+Write-Host "     tools/python: $(Test-Path $pyExe)  tools/inject: $(Test-Path $injectExe)"
 $fontDir = Join-Path $app "assets\web\fonts"
 New-Item -ItemType Directory -Force -Path $fontDir | Out-Null
 $font = Join-Path $root "assets\fonts\youai-mushou-yuanti-M.ttf"

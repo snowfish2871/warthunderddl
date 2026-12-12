@@ -3,7 +3,7 @@ $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $App = Join-Path $Root 'build\app'
 $Dist = Join-Path $Root 'dist'
 $Setup = Join-Path $Root 'setup\WarThunderDDL.Setup.vdproj'
-$Version = '2.0.3'
+$Version = '2.1.0'
 $Name = 'WarThunderDDL_v' + $Version
 $Msi = Join-Path $Dist ($Name + '.msi')
 

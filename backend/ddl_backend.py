@@ -353,7 +353,7 @@ def cache_info(params):
 
 
 def ping(params):
-    return {"ok": True, "pong": True, "version": "2.0.3", "python": platform.python_version(), "root": str(ROOT)}
+    return {"ok": True, "pong": True, "version": "2.1.0", "python": platform.python_version(), "root": str(ROOT)}
 
 
 
@@ -373,6 +373,486 @@ def batch_prepare(params):
             "assets": len(assets), "levels": len(levels)}
 
 
+# --------------------------------------------------------------- tech tree
+_TREE_COUNTRIES = [
+    ("美国", "country_usa"), ("德国", "country_germany"), ("苏联", "country_ussr"),
+    ("英国", "country_britain"), ("日本", "country_japan"), ("中国", "country_china"),
+    ("意大利", "country_italy"), ("法国", "country_france"),
+    ("瑞典", "country_sweden"), ("以色列", "country_israel"),
+]
+_TREE_MODES = [("陆军", "army"), ("直升机", "helicopters"), ("航空", "aviation"),
+               ("海军", "ships"), ("海防艇", "boats")]
+_TREE_COUNTRY_CN = {k: n for n, k in _TREE_COUNTRIES}
+_TREE_RANK_ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
+_LOC_CACHE = {}
+_VROMFS_CACHE = {}
+_PREVIEW_MAP_CACHE = {}
+_PREVIEW_FOLDERS = ("tanks", "aircrafts", "ships")
+
+
+def _open_vromfs(game: str, name: str):
+    if not game:
+        raise RuntimeError("找不到游戏目录")
+    key = (os.path.abspath(game), name)
+    hit = _VROMFS_CACHE.get(key)
+    if hit is not None:
+        return hit
+    import wt_gamedata
+    if wt_gamedata.VROMFs is None:
+        raise RuntimeError("VROMFs 解析组件未加载")
+    path = os.path.join(game, name)
+    t0 = time.time()
+    vromfs = wt_gamedata.VROMFs(path)
+    _VROMFS_CACHE[key] = vromfs
+    log("vromfs %s loaded in %.2fs" % (name, time.time() - t0))
+    return vromfs
+
+
+def _vromfs_file(vromfs, name: str):
+    for f in vromfs.get_files():
+        if "/".join(f.true_name) == name:
+            return f
+    raise RuntimeError("VROMFs 中找不到 %s" % name)
+
+
+def _clean_text(s) -> str:
+    s = str(s or "")
+    s = re.sub(r"[\u200b\u200c\u200d\ufeff]", "", s)
+    # WT's localization uses U+2580..U+259F as inline icon placeholders.
+    s = re.sub(r"[\u2580-\u259f]", "", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _load_unit_names(game: str):
+    key = os.path.abspath(game)
+    hit = _LOC_CACHE.get(key)
+    if hit is not None:
+        return hit
+    import csv
+    import io
+    vromfs = _open_vromfs(game, "lang.vromfs.bin")
+    raw = vromfs.open_file(_vromfs_file(vromfs, "lang/units.csv"))
+    if isinstance(raw, (bytes, bytearray)):
+        text = raw.decode("utf-8-sig", "replace")
+    else:
+        text = str(raw)
+    names = {}
+    try:
+        rows = csv.reader(io.StringIO(text), delimiter=";")
+        next(rows, None)
+        for row in rows:
+            if not row:
+                continue
+            uid = _clean_text(row[0])
+            if not uid:
+                continue
+            en = _clean_text(row[1]) if len(row) > 1 else ""
+            zh = _clean_text(row[10]) if len(row) > 10 else ""
+            names[uid] = (en or uid, zh or en or uid)
+    except Exception as exc:
+        log("units.csv parse failed: %s" % exc)
+    _LOC_CACHE[key] = names
+    return names
+
+
+def _unit_label(unit: str, names):
+    for suffix in ("_shop", "_1", ""):
+        hit = names.get(unit + suffix)
+        if hit:
+            en, zh = hit
+            zh = re.sub(r"\s+", " ", zh)
+            en = re.sub(r"\s+", " ", en)
+            if zh and zh != en:
+                return {"zh": zh, "en": en}
+            if zh:
+                return {"zh": zh, "en": en or zh}
+    return {"zh": unit, "en": unit}
+
+
+def _preview_url(game: str, unit: str, kind: str = ""):
+    """Extract the game's AVIF thumbnail and return its cache.local URL."""
+    unit = str(unit or "").strip()
+    if not unit or not game:
+        return ""
+    cache_root = ROOT / "cache" / "previews"
+    if kind == "坦克":
+        folders = ("tanks",)
+    elif kind in ("飞机", "直升机"):
+        folders = ("aircrafts",)
+    elif kind == "舰船":
+        folders = ("ships",)
+    else:
+        folders = _PREVIEW_FOLDERS
+    for folder in folders:
+        dest = cache_root / folder / (unit + ".avif")
+        if dest.is_file() and dest.stat().st_size > 0:
+            return "https://warthunderddl-cache.local/previews/%s/%s.avif" % (folder, unit)
+    try:
+        vromfs = _open_vromfs(game, "ui/tex.vromfs.bin")
+        key = os.path.abspath(game)
+        lowmap = _PREVIEW_MAP_CACHE.get(key)
+        if lowmap is None:
+            lowmap = {}
+            for f in vromfs.get_files():
+                tn = f.true_name
+                rel = "/".join(tn) if isinstance(tn, (list, tuple)) else str(tn)
+                lowmap[rel.lower()] = f
+            _PREVIEW_MAP_CACHE[key] = lowmap
+        for folder in folders:
+            name = "%s/%s.avif" % (folder, unit)
+            f = lowmap.get(name.lower())
+            if f is None:
+                continue
+            raw = vromfs.open_file(f)
+            if not isinstance(raw, (bytes, bytearray)) or len(raw) < 32:
+                continue
+            dest = cache_root / folder / (unit + ".avif")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(bytes(raw))
+            return "https://warthunderddl-cache.local/previews/%s/%s.avif" % (folder, unit)
+    except Exception as exc:
+        log("preview %s failed: %s" % (unit, exc))
+    return ""
+
+
+def _tree_value_node(unit, val, names, game, kind_cn, depth=0):
+    if not isinstance(val, dict) or depth > 8:
+        return None
+    meta = ("image", "rank", "reqAir", "gift", "slaveUnit", "marketplaceItemdefId",
+            "event", "rankPosXY", "showOnlyWhenBought", "hidden", "customShopItem")
+    children = []
+    for k, v in val.items():
+        if k in meta or not isinstance(v, dict):
+            continue
+        child = _tree_value_node(k, v, names, game, kind_cn, depth + 1)
+        if child:
+            children.append(child)
+    rank = _int(val.get("rank"), 0)
+    if not rank and children:
+        ranks = [c.get("rank") or 0 for c in children if c.get("rank")]
+        rank = min(ranks) if ranks else 0
+    label = _unit_label(unit, names)
+    node = {
+        "id": unit,
+        "name": label["zh"],
+        "name_en": label["en"],
+        "rank": rank,
+        "rank_label": _TREE_RANK_ROMAN[rank] if 0 <= rank < len(_TREE_RANK_ROMAN) else "",
+        "group": bool(children),
+    }
+    if children:
+        if len(children) > 1:
+            node["name"] = children[0]["name"] + " 等"
+            if label["zh"] != unit:
+                node["name"] = label["zh"]
+        node["children"] = children
+        cover = ""
+        for child in children:
+            cover = child.get("preview") or _preview_url(game, child["id"], kind_cn)
+            if cover:
+                break
+        node["preview"] = cover
+        node["child_count"] = len(children)
+    else:
+        node["preview"] = _preview_url(game, unit, kind_cn)
+    node["gift"] = bool(val.get("gift"))
+    node["premium"] = bool(val.get("gift") or val.get("marketplaceItemdefId") or val.get("event"))
+    return node
+
+
+def tree_get(params):
+    game = _game_dir(params)
+    if not game:
+        raise RuntimeError("找不到游戏目录（需要含 char.vromfs.bin）")
+    country_cn = str(params.get("country") or "德国").strip()
+    mode_cn = str(params.get("mode") or "陆军").strip()
+    country_key = dict(_TREE_COUNTRIES).get(country_cn)
+    if not country_key:
+        country_key = country_cn if country_cn.startswith("country_") else "country_germany"
+        country_cn = _TREE_COUNTRY_CN.get(country_key, country_cn)
+    mode_key = dict(_TREE_MODES).get(mode_cn)
+    if not mode_key:
+        mode_key = mode_cn if mode_cn in [m for _, m in _TREE_MODES] else "army"
+        mode_cn = next((n for n, m in _TREE_MODES if m == mode_key), mode_cn)
+    shop = _open_vromfs(game, "char.vromfs.bin")
+    root = shop.open_file(_vromfs_file(shop, "config/shop.blk"))
+    root = root.get("root", root)
+    names = _load_unit_names(game)
+    categories = []
+    countries = []
+    for cn, key in _TREE_COUNTRIES:
+        node = root.get(key) or {}
+        modes = []
+        for mcn, mkey in _TREE_MODES:
+            if isinstance(node.get(mkey), dict) and node.get(mkey).get("range"):
+                modes.append(mcn)
+        countries.append({"name": cn, "key": key, "modes": modes})
+        categories.append(cn)
+    country_node = root.get(country_key) or {}
+    mode_node = country_node.get(mode_key) or {}
+    columns = []
+    total = 0
+    for ci, col in enumerate(mode_node.get("range") or []):
+        if not isinstance(col, dict):
+            continue
+        nodes = []
+        for unit, val in col.items():
+            node = _tree_value_node(unit, val, names, game, mode_cn)
+            if node:
+                nodes.append(node)
+        total += len(nodes)
+        columns.append({"index": ci, "nodes": nodes, "count": len(nodes)})
+    return {
+        "ok": True, "country": country_cn, "country_key": country_key,
+        "mode": mode_cn, "mode_key": mode_key, "countries": countries,
+        "modes": [m for m, _ in _TREE_MODES], "columns": columns,
+        "total": total, "unit_count": total,
+        "has_preview": sum(1 for c in columns for n in (c.get("nodes") or []) if n.get("preview")),
+    }
+
+
+def preview_get(params):
+    game = _game_dir(params)
+    unit = str(params.get("unit") or "").strip()
+    kind = str(params.get("kind") or "").strip()
+    url = _preview_url(game, unit, kind)
+    return {"ok": True, "unit": unit, "url": url, "found": bool(url)}
+
+
+# ----------------------------------------------------------------- user skins
+def _userskins_dir(game: str) -> Path:
+    p = Path(game) / "UserSkins"
+    p.mkdir(parents=True, exist_ok=True)
+    return p
+
+
+def _safe_skin_root(game: str) -> Path:
+    return _userskins_dir(game).resolve()
+
+
+def _skin_blk_info(p: Path):
+    try:
+        text = p.read_text(encoding="utf-8", errors="replace")
+    except Exception:
+        return None
+    unit = p.stem
+    m = re.search(r'name:t\s*=\s*"([^"]*)"', text)
+    name = m.group(1) if m else p.stem
+    entries = []
+    for mm in re.finditer(r"(set_tex|replace_tex|replace_tex_lod)\s*\{(.*?)\}", text, re.S):
+        block = mm.group(2)
+        fields = dict(re.findall(r'(\w+):t\s*=\s*"([^"]*)"', block))
+        if fields:
+            fields["_kind"] = mm.group(1)
+            entries.append(fields)
+    return {"unit": unit, "name": name, "entries": entries}
+
+
+def skins_list(params):
+    game = _game_dir(params)
+    if not game:
+        raise RuntimeError("找不到游戏目录（需要含 UserSkins）")
+    base = _userskins_dir(game)
+    rows = []
+    for dirpath, _dirs, files in os.walk(base):
+        for fn in files:
+            if not fn.lower().endswith(".blk"):
+                continue
+            p = Path(dirpath) / fn
+            try:
+                info = _skin_blk_info(p)
+                if not info:
+                    continue
+                st = p.stat()
+                textures = [x for x in files if x.lower().endswith(
+                    (".dds", ".tga", ".png", ".jpg", ".jpeg", ".bmp"))]
+                size = 0
+                for x in textures:
+                    try:
+                        size += (Path(dirpath) / x).stat().st_size
+                    except OSError:
+                        pass
+                rel_dir = os.path.relpath(dirpath, base)
+                shown = (info["name"] or "").strip()
+                if not shown or shown.lower() == "user":
+                    shown = os.path.basename(dirpath.rstrip("\\/")) or info["unit"]
+                rows.append({
+                    "unit": info["unit"], "name": shown,
+                    "folder": "" if rel_dir == "." else rel_dir,
+                    "path": str(p), "dir": str(dirpath),
+                    "blk": fn, "textures": len(textures), "size": size,
+                    "mtime": int(st.st_mtime), "entries": len(info["entries"]),
+                    "preview": _preview_url(game, info["unit"]),
+                })
+            except Exception as exc:
+                log("skin %s: %s" % (p, exc))
+    rows.sort(key=lambda r: (-r["mtime"], r["name"].lower()))
+    return {"ok": True, "game": game, "root": str(base), "count": len(rows),
+            "total_textures": sum(r["textures"] for r in rows), "skins": rows[:500]}
+
+
+def skins_detail(params):
+    game = _game_dir(params)
+    if not game:
+        raise RuntimeError("找不到游戏目录")
+    path = Path(str(params.get("path") or ""))
+    base = _safe_skin_root(game)
+    try:
+        resolved = path.resolve()
+        resolved.relative_to(base)
+    except Exception:
+        raise RuntimeError("涂装路径不在游戏 UserSkins 目录中")
+    if not resolved.is_file():
+        raise RuntimeError("涂装文件不存在")
+    info = _skin_blk_info(resolved)
+    if not info:
+        raise RuntimeError("无法解析涂装文件")
+    if not info["name"] or info["name"].lower() == "user":
+        info["name"] = resolved.parent.name
+    files = []
+    for f in sorted(resolved.parent.iterdir(), key=lambda x: x.name.lower()):
+        if not f.is_file():
+            continue
+        try:
+            st = f.stat()
+        except OSError:
+            continue
+        files.append({"name": f.name, "size": st.st_size,
+                      "ext": f.suffix.lower().lstrip("."),
+                      "is_blk": f.suffix.lower() == ".blk"})
+    info.update({"ok": True, "path": str(resolved), "dir": str(resolved.parent),
+                 "files": files, "textures": sum(1 for x in files if x["ext"] in ("dds", "tga", "png", "jpg", "jpeg")),
+                 "size": sum(x["size"] for x in files)})
+    return info
+
+
+def skins_import(params):
+    game = _game_dir(params)
+    if not game:
+        raise RuntimeError("找不到游戏目录")
+    src = Path(str(params.get("source") or "")).strip()
+    if not src.is_dir():
+        raise RuntimeError("请选择涂装文件夹")
+    name = str(params.get("name") or src.name).strip()
+    name = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "_", name) or "custom_skin"
+    base = _userskins_dir(game)
+    dest = base / name
+    if dest.exists():
+        i = 2
+        while (base / ("%s_%d" % (name, i))).exists():
+            i += 1
+        dest = base / ("%s_%d" % (name, i))
+    import shutil
+    shutil.copytree(src, dest)
+    blk = next((x for x in dest.rglob("*.blk")), None)
+    if not blk:
+        shutil.rmtree(dest, ignore_errors=True)
+        raise RuntimeError("所选文件夹里没有涂装 .blk 文件")
+    return {"ok": True, "dest": str(dest), "name": dest.name, "blk": str(blk)}
+
+
+def _find_model_asset(params, unit: str):
+    cdk = _cdk_dir(params)
+    data = load_catalog(cdk)
+    assets = [a for a in (data.get("assets") or [])
+              if a.get("t") in EXPORTABLE and not str(a.get("n") or "").endswith(("_dmg", "_xray"))]
+    low = unit.lower()
+    stripped = re.sub(r"^(germ|us|ussr|uk|jp|cn|fr|it|sw|il|bu|ar|fi|hu|ro|tr|za)_", "", low)
+    scored = []
+    for a in assets:
+        n = str(a.get("n") or "").lower()
+        p = str(a.get("p") or "").lower().replace("/", "\\")
+        score = 0
+        if n == low:
+            score = 100
+        elif n == stripped:
+            score = 95
+        elif ("\\" + low + ".grp") in p:
+            score = 90
+        elif low and low in p:
+            score = 70
+        elif stripped and stripped in n:
+            score = 50
+        if score:
+            scored.append((score, a))
+    scored.sort(key=lambda x: -x[0])
+    return scored[0][1] if scored else None
+
+
+def skins_template(params):
+    """Export the vehicle's own textures and write an editable WT user-skin .blk."""
+    game = _game_dir(params)
+    cdk = _cdk_dir(params)
+    unit = str(params.get("unit") or "").strip()
+    out_dir = Path(str(params.get("out_dir") or "").strip())
+    if not game or not cdk:
+        raise RuntimeError("需要先设置游戏目录与 CDK 目录")
+    if not unit:
+        raise RuntimeError("缺少载具 ID")
+    if not str(out_dir):
+        out_dir = ROOT / "cache" / "skin_templates" / _safe(unit)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    asset = _find_model_asset(params, unit)
+    if not asset:
+        raise RuntimeError("在资产目录中找不到载具 %s 的模型" % unit)
+    tmp = out_dir / "_base"
+    if tmp.exists():
+        import shutil
+        shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True, exist_ok=True)
+    script = ROOT / "tools" / "exporter" / "export_dag.py"
+    cmd = [sys.executable, str(script), "export", "--cdk", cdk, "--game-dir", game,
+           "--asset", asset.get("n"), "--out", str(tmp), "--textures"]
+    proc = __import__("subprocess").run(cmd, cwd=str(ROOT), capture_output=True,
+                                       text=True, encoding="utf-8", errors="replace", timeout=300)
+    log((proc.stdout or "")[-4000:])
+    if proc.returncode != 0:
+        raise RuntimeError("导出默认贴图失败：%s" % ((proc.stderr or proc.stdout or "")[-500:]))
+    textures = []
+    tex_dir = tmp / "textures"
+    if tex_dir.is_dir():
+        textures = sorted([x for x in tex_dir.iterdir() if x.is_file()])
+    if not textures:
+        textures = sorted([x for x in tmp.rglob("*.dds") if x.is_file()])
+    if not textures:
+        raise RuntimeError("导出成功但没有找到贴图文件")
+    import shutil
+    written = []
+    for f in textures:
+        shutil.copy2(f, out_dir / f.name)
+        written.append(f.name)
+    lines = ['name:t="user"', "", "# War Thunder user skin template for %s" % unit, ""]
+    for fn in written:
+        base = Path(fn).stem
+        param = '  param:t="camo_skin_tex"\n' if re.search(r"_c($|_)", base, re.I) or base.endswith("_c") else ""
+        lines.append('replace_tex{')
+        lines.append('  from:t="%s*"' % base)
+        lines.append('  to:t="%s"' % fn)
+        if param:
+            lines.append(param.rstrip("\n"))
+        lines.append('}')
+        lines.append("")
+    blk = out_dir / (unit + ".blk")
+    blk.write_text("\n".join(lines), encoding="utf-8")
+    (out_dir / "说明.txt").write_text(
+        "War Thunder 自定义涂装模板\n\n"
+        "1. 修改导出的 DDS/TGA/PNG 贴图（保留文件名与尺寸）。\n"
+        "2. 将整个文件夹复制到 游戏目录\\UserSkins\\<皮肤名>\\。\n"
+        "3. 在游戏机库 -> 外观 -> 涂装 中选择该用户涂装。\n\n"
+        "载具 ID：%s\n模型资产：%s\n贴图数量：%d\n" % (unit, asset.get("n"), len(written)),
+        encoding="utf-8")
+    return {"ok": True, "unit": unit, "asset": asset.get("n"), "out_dir": str(out_dir),
+            "blk": str(blk), "textures": len(written), "files": written[:80]}
+
+
+def skins_open(params):
+    path = str(params.get("path") or "").strip()
+    if not path:
+        raise RuntimeError("目录为空")
+    __import__("subprocess").Popen(["explorer.exe", path])
+    return {"ok": True}
+
+
 HANDLERS = {
     "ping": ping,
     "batch.prepare": batch_prepare,
@@ -384,11 +864,18 @@ HANDLERS = {
     "levels.list": levels_list,
     "weather.list": weather_list,
     "cache.info": cache_info,
+    "tree.get": tree_get,
+    "preview.get": preview_get,
+    "skins.list": skins_list,
+    "skins.detail": skins_detail,
+    "skins.import": skins_import,
+    "skins.template": skins_template,
+    "skins.open": skins_open,
 }
 
 
 def main() -> int:
-    emit({"event": "backend.ready", "version": "2.0.3", "python": platform.python_version(), "root": str(ROOT)})
+    emit({"event": "backend.ready", "version": "2.1.0", "python": platform.python_version(), "root": str(ROOT)})
     for raw in sys.stdin:
         raw = raw.strip()
         if not raw:

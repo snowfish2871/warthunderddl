@@ -8,7 +8,7 @@ const escAttr = esc;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 const state = {
-  page: 'home', version: '2.0.3', toolRoot: '', assetDir: '', github: 'https://github.com/snowfish2871/warthunderddl',
+  page: 'home', version: '2.1.0', toolRoot: '', assetDir: '', github: 'https://github.com/snowfish2871/warthunderddl',
   config: {}, issues: [], cache: {}, backendReady: false,
   dotnetVersion: '', pythonVersion: '', gameVersion: '', cdkVersion: '', cdkRev: '',
   memes: null, memeIndex: 0, memeFirst: false, memeTimer: null,
@@ -196,3 +196,27 @@ function kindIcon(kind) {
   return 'box';
 }
 function kindClass(kind) { return kind === '坦克' ? 'tank' : kind === '舰船' ? 'ship' : (kind === '飞机' || kind === '直升机' || kind === '飞行器') ? 'air' : ''; }
+
+/* ------------------------------ theme ------------------------------ */
+const THEME_KEY = 'wtddl-theme';
+function currentTheme() {
+  try { return localStorage.getItem(THEME_KEY) === 'firefly' ? 'firefly' : 'dark'; } catch (e) { return 'dark'; }
+}
+function applyTheme(theme, persist) {
+  theme = theme === 'firefly' ? 'firefly' : 'dark';
+  document.documentElement.dataset.theme = theme;
+  if (persist) { try { localStorage.setItem(THEME_KEY, theme); } catch (e) {} }
+  const btn = document.getElementById('themeToggle');
+  if (btn) btn.title = theme === 'firefly' ? t('切换到暗色主题') : t('切换到 Firefly 亮色主题');
+  document.documentElement.style.colorScheme = theme === 'firefly' ? 'light' : 'dark';
+}
+function toggleTheme() {
+  applyTheme(currentTheme() === 'firefly' ? 'dark' : 'firefly', true);
+  toast(currentTheme() === 'firefly' ? t('已切换到 Firefly 主题') : t('已切换到暗色主题'), 'ok');
+}
+function initTheme() {
+  applyTheme(currentTheme(), false);
+  const btn = document.getElementById('themeToggle');
+  if (btn) btn.addEventListener('click', toggleTheme);
+}
+
