@@ -353,7 +353,7 @@ def cache_info(params):
 
 
 def ping(params):
-    return {"ok": True, "pong": True, "version": "2.1.0", "python": platform.python_version(), "root": str(ROOT)}
+    return {"ok": True, "pong": True, "version": "2.1.1", "python": platform.python_version(), "root": str(ROOT)}
 
 
 
@@ -388,6 +388,10 @@ _LOC_CACHE = {}
 _VROMFS_CACHE = {}
 _PREVIEW_MAP_CACHE = {}
 _PREVIEW_FOLDERS = ("tanks", "aircrafts", "ships")
+_SHOP_IDS_CACHE = {}
+_HIDDEN_CACHE = {}
+_LOC_LOWER_CACHE = {}
+_UNITTAGS_CACHE = {}
 
 
 def _open_vromfs(game: str, name: str):
@@ -617,6 +621,234 @@ def preview_get(params):
     kind = str(params.get("kind") or "").strip()
     url = _preview_url(game, unit, kind)
     return {"ok": True, "unit": unit, "url": url, "found": bool(url)}
+
+
+# ----------------------------------------------------- units outside the tech tree
+_HIDDEN_BAD = re.compile(
+    r"(?:^|_)(dummy|test|killstreak|debris|preset|target|empty|buoy|aaa|spawn|support|default|ai|fake)(?:_|$)")
+_HIDDEN_SUFFIX = re.compile(
+    r"_(?:destroyed_unit|wreck|burned|tutorial|skeleton|snow(?:ed)?|fallen|race|torpedoes|"
+    r"depth_charges|mines|bomb_mortars?|searchlight[^/]*|ec|noguns|damaged|collision)$")
+_HIDDEN_TAG_META = {"image", "rank", "reqAir", "gift", "slaveUnit", "marketplaceItemdefId",
+                    "event", "rankPosXY", "showOnlyWhenBought", "hidden", "customShopItem"}
+
+
+def _shop_tree_ids(game: str):
+    """Return every unit ID referenced by config/shop.blk (lower case)."""
+    key = os.path.abspath(game)
+    hit = _SHOP_IDS_CACHE.get(key)
+    if hit is not None:
+        return hit
+    shop = _open_vromfs(game, "char.vromfs.bin")
+    root = shop.open_file(_vromfs_file(shop, "config/shop.blk"))
+    root = root.get("root", root)
+    ids = set()
+
+    def visit(uid, val, depth=0):
+        if not isinstance(uid, str) or uid in _HIDDEN_TAG_META or depth > 12:
+            return
+        ids.add(uid.lower())
+        if not isinstance(val, dict):
+            return
+        for k, v in val.items():
+            if k not in _HIDDEN_TAG_META and isinstance(v, dict):
+                visit(k, v, depth + 1)
+
+    for _cn, country_key in _TREE_COUNTRIES:
+        country_node = root.get(country_key) or {}
+        for _mn, mode_key in _TREE_MODES:
+            mode_node = country_node.get(mode_key) or {}
+            for col in mode_node.get("range") or []:
+                if not isinstance(col, dict):
+                    continue
+                for uid, val in col.items():
+                    if uid not in _HIDDEN_TAG_META:
+                        visit(uid, val)
+    _SHOP_IDS_CACHE[key] = ids
+    return ids
+
+
+def _unit_file_stems(game: str):
+    """Map model file stems to a coarse kind for units not necessarily in shop.blk."""
+    import wt_gamedata
+    gd = wt_gamedata.GameData(game)
+    gd.load()
+    stems = {}
+    for name in gd._names:
+        low = str(name).lower()
+        if not low.endswith(".blk"):
+            continue
+        kind = ""
+        for prefix, kind_cn in (("gamedata/units/tankmodels/", "坦克"),
+                                ("gamedata/units/ships/", "舰船"),
+                                ("gamedata/flightmodels/", "飞机")):
+            if low.startswith(prefix):
+                rest = low[len(prefix):]
+                if rest and "/" not in rest:
+                    kind = kind_cn
+                    break
+        if not kind:
+            continue
+        stem = os.path.splitext(os.path.basename(low))[0]
+        if stem:
+            stems.setdefault(stem, kind)
+    return stems
+
+
+def _unittags(game: str):
+    key = os.path.abspath(game)
+    hit = _UNITTAGS_CACHE.get(key)
+    if hit is not None:
+        return hit
+    shop = _open_vromfs(game, "char.vromfs.bin")
+    raw = shop.open_file(_vromfs_file(shop, "config/unittags.blk"))
+    units = raw.get("root", raw) if isinstance(raw, dict) else {}
+    low = {str(k).lower(): v for k, v in units.items() if isinstance(v, dict)}
+    _UNITTAGS_CACHE[key] = low
+    return low
+
+
+def _hidden_label(unit: str, names, game: str):
+    """Look up a localized name for hidden units, tolerating case, dir prefixes and aliases."""
+    key = os.path.abspath(game)
+    low = _LOC_LOWER_CACHE.get(key)
+    if low is None:
+        low = {k.lower(): v for k, v in names.items()}
+        _LOC_LOWER_CACHE[key] = low
+    bases = [unit]
+    dash = unit.replace("-", "_")
+    if dash != unit:
+        bases.append(dash)
+    prefixes = ("", "ships/", "tracked_vehicles/", "wheeled_vehicles/", "air_defence/")
+    for base in bases:
+        for pre in prefixes:
+            for suffix in ("_shop", "_0", "_1", ""):
+                hit = low.get((pre + base + suffix).lower())
+                if hit:
+                    en, zh = hit
+                    zh = re.sub(r"\s+", " ", zh).strip() or unit
+                    en = re.sub(r"\s+", " ", en).strip() or unit
+                    return {"zh": zh, "en": en}
+    # Hidden files often use a short alias (mi-35 -> mi_35m_shop, hunter_f9 ->
+    # hunter_f9_rhodesia_shop); fall back to the shortest prefixed key.
+    for base in bases:
+        needle = base.lower() + "_"
+        for pre in prefixes:
+            cands = [k for k in low if k.startswith(pre + needle)
+                     and (k.endswith("_shop") or k.endswith("_0"))]
+            if cands:
+                hit = low[min(cands, key=len)]
+                en, zh = hit
+                zh = re.sub(r"\s+", " ", zh).strip() or unit
+                en = re.sub(r"\s+", " ", en).strip() or unit
+                return {"zh": zh, "en": en}
+    return {"zh": unit, "en": unit}
+
+
+def _hidden_rows(game: str):
+    key = os.path.abspath(game)
+    hit = _HIDDEN_CACHE.get(key)
+    if hit is not None:
+        return hit
+    tree_ids = _shop_tree_ids(game)
+    stems = _unit_file_stems(game)
+    tags_low = _unittags(game)
+    names = _load_unit_names(game)
+    rows = []
+    for unit, kind in stems.items():
+        if unit in tree_ids:
+            continue
+        if unit in ("cargo_ship", "fishboat", "barge"):
+            continue
+        if _HIDDEN_BAD.search(unit) or _HIDDEN_SUFFIX.search(unit):
+            continue
+        tag = tags_low.get(unit)
+        country = ""
+        tagged = False
+        if tag:
+            tagged = True
+            tag_type = str(tag.get("type") or "").lower()
+            tag_tags = tag.get("tags") or {}
+            if tag_type == "human" or tag_tags.get("human"):
+                continue
+            if tag_type == "helicopter":
+                kind = "直升机"
+            elif tag_type == "aircraft":
+                kind = "飞机"
+            elif tag_type == "tank":
+                kind = "坦克"
+            elif tag_type == "ship":
+                kind = "舰船"
+            for ck in tag_tags:
+                if ck in _TREE_COUNTRY_CN:
+                    country = _TREE_COUNTRY_CN[ck]
+                    break
+        label = _hidden_label(unit, names, game)
+        rows.append({
+            "id": unit,
+            "kind": kind,
+            "country": country,
+            "name": label["zh"],
+            "name_en": label["en"],
+            "tagged": tagged,
+        })
+    rows.sort(key=lambda r: (KIND_RANK.get(r["kind"], 99),
+                             COUNTRY_RANK.get(r["country"], 99),
+                             r["name"].lower(), r["id"]))
+    _HIDDEN_CACHE[key] = rows
+    return rows
+
+
+def hidden_get(params):
+    game = _game_dir(params)
+    if not game:
+        raise RuntimeError("找不到游戏目录（需要含 char.vromfs.bin）")
+    rows = _hidden_rows(game)
+    q = str(params.get("q") or "").strip().lower()
+    kind = str(params.get("kind") or "全部").strip()
+    country = str(params.get("country") or "全部").strip()
+    filtered = rows
+    if kind and kind != "全部":
+        filtered = [r for r in filtered if r["kind"] == kind]
+    if country and country != "全部":
+        if country == "未标注":
+            filtered = [r for r in filtered if not r["country"]]
+        else:
+            filtered = [r for r in filtered if r["country"] == country]
+    if q:
+        filtered = [r for r in filtered if q in r["id"].lower()
+                    or q in str(r["name"]).lower() or q in str(r["name_en"]).lower()]
+    try:
+        page = max(1, int(params.get("page") or 1))
+    except Exception:
+        page = 1
+    try:
+        page_size = int(params.get("page_size") or 36)
+    except Exception:
+        page_size = 36
+    page_size = max(12, min(96, page_size))
+    total = len(filtered)
+    pages = max(1, (total + page_size - 1) // page_size)
+    if page > pages:
+        page = pages
+    start = (page - 1) * page_size
+    out = []
+    for row in filtered[start:start + page_size]:
+        item = dict(row)
+        item["preview"] = _preview_url(game, row["id"], row["kind"])
+        out.append(item)
+    kind_counts = {}
+    country_counts = {}
+    for row in rows:
+        kind_counts[row["kind"]] = kind_counts.get(row["kind"], 0) + 1
+        country_counts[row["country"] or "未标注"] = country_counts.get(row["country"] or "未标注", 0) + 1
+    kinds = [{"name": k, "count": kind_counts[k]} for k in KIND_ORDER if kind_counts.get(k)]
+    countries = [{"name": c, "count": country_counts[c]} for c in COUNTRY_ORDER if country_counts.get(c)]
+    if country_counts.get("未标注"):
+        countries.append({"name": "未标注", "count": country_counts["未标注"]})
+    return {"ok": True, "rows": out, "total": total, "all_total": len(rows),
+            "page": page, "page_size": page_size, "pages": pages,
+            "kinds": kinds, "countries": countries}
 
 
 # ----------------------------------------------------------------- user skins
@@ -866,6 +1098,7 @@ HANDLERS = {
     "cache.info": cache_info,
     "tree.get": tree_get,
     "preview.get": preview_get,
+    "hidden.get": hidden_get,
     "skins.list": skins_list,
     "skins.detail": skins_detail,
     "skins.import": skins_import,
@@ -875,7 +1108,7 @@ HANDLERS = {
 
 
 def main() -> int:
-    emit({"event": "backend.ready", "version": "2.1.0", "python": platform.python_version(), "root": str(ROOT)})
+    emit({"event": "backend.ready", "version": "2.1.1", "python": platform.python_version(), "root": str(ROOT)})
     for raw in sys.stdin:
         raw = raw.strip()
         if not raw:

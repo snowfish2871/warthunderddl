@@ -3,7 +3,7 @@ $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $App = Join-Path $Root 'build\app'
 $Dist = Join-Path $Root 'dist'
 $Setup = Join-Path $Root 'setup\WarThunderDDL.Setup.vdproj'
-$Version = '2.1.0'
+$Version = '2.1.1'
 $Name = 'WarThunderDDL_v' + $Version
 $Msi = Join-Path $Dist ($Name + '.msi')
 
@@ -53,6 +53,22 @@ if (-not (Test-Path $devenv)) { throw 'devenv.com not found; install Visual Stud
 & $devenv $Setup /Build Release /Out (Join-Path $Root 'build\package_msi.log')
 if ($LASTEXITCODE -ne 0) { throw ('MSI build failed: ' + $LASTEXITCODE) }
 if (-not (Test-Path $Msi)) { throw ('MSI not found: ' + $Msi) }
+
+# VS Setup Project 会为 .NET 程序生成“广告式”快捷方式，指向
+# %APPDATA%\Microsoft\Installer 下的通用图标启动器，安装后图标不是程序图标。
+# 这里把快捷方式改成直接指向安装目录中的 WarThunderDDL.exe，图标由 exe 内嵌资源提供。
+$wi = New-Object -ComObject WindowsInstaller.Installer
+$db = $wi.OpenDatabase([string]$Msi, 1)
+$sql = "UPDATE Shortcut SET Target='[TARGETDIR]WarThunderDDL.exe', Icon_=NULL, IconIndex=0"
+$view = $db.OpenView($sql)
+$view.Execute()
+$view.Close()
+$db.Commit()
+$view = $null
+$db = $null
+$wi = $null
+[GC]::Collect()
+[GC]::WaitForPendingFinalizers()
 
 $bytes = (Get-Item $Msi).Length
 $hash = (Get-FileHash $Msi -Algorithm SHA256).Hash

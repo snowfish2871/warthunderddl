@@ -145,6 +145,7 @@ namespace WarThunderDDL {
     void MainForm::BuildUi() {
         SuspendLayout();
         Text = "War Thunder CDK Workbench";
+        try { Icon = Drawing::Icon::ExtractAssociatedIcon(Application::ExecutablePath); } catch (...) { }
         FormBorderStyle = System::Windows::Forms::FormBorderStyle::None;
         StartPosition = System::Windows::Forms::FormStartPosition::CenterScreen;
         try {
@@ -401,7 +402,7 @@ namespace WarThunderDDL {
 
     void MainForm::Dispatch(String^ id, String^ method, String^ paramsJson) {
         if (method == "app.init" || method == "config.get") {
-            String^ data = "{\"version\":\"2.1.0\",\"runtime\":" + RuntimeJson(cfg->CdkDir) + ",\"config\":" + ConfigJson() +
+            String^ data = "{\"version\":\"2.1.1\",\"runtime\":" + RuntimeJson(cfg->CdkDir) + ",\"config\":" + ConfigJson() +
                 ",\"issues\":" + IssuesJson() +
                 ",\"cache\":" + CacheJson() +
                 ",\"toolRoot\":" + JsonUtil::Quote(Paths::ToolRoot()) +
@@ -596,7 +597,8 @@ namespace WarThunderDDL {
         bool forward = method == "ping" || method == "cache.info" || method == "levels.list" ||
             method == "weather.list" || method == "stats.get" || method == "munitions.query" ||
             method == "munitions.detail" || method == "batch.prepare" || method->StartsWith("catalog.") ||
-            method->StartsWith("tree.") || method->StartsWith("preview.") || method->StartsWith("skins.");
+            method->StartsWith("tree.") || method->StartsWith("preview.") || method->StartsWith("skins.") ||
+            method->StartsWith("hidden.");
         if (forward) {
             if (!EnsureBackend()) { ReplyErr(id, "Python 后端尚未就绪，请稍后重试"); return; }
             String^ req = "{\"id\":" + id + ",\"method\":" + JsonUtil::Quote(method) + ",\"params\":" + paramsJson + "}";

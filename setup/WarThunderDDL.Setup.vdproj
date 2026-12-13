@@ -21,6 +21,12 @@
         }
         "Entry"
         {
+        "MsmKey" = "8:_80E949FB1046DE29C0B4E0A9B682FCF9"
+        "OwnerKey" = "8:_UNDEFINED"
+        "MsmSig" = "8:_UNDEFINED"
+        }
+        "Entry"
+        {
         "MsmKey" = "8:_2DB0BBBE40943DDB9E0F6CD64167BB09"
         "OwnerKey" = "8:_UNDEFINED"
         "MsmSig" = "8:_UNDEFINED"
@@ -1143,7 +1149,7 @@
     "DisplayName" = "8:Debug"
     "IsDebugOnly" = "11:TRUE"
     "IsReleaseOnly" = "11:FALSE"
-    "OutputFilename" = "8:Debug\\WarThunderDDL_v2.1.0.msi"
+    "OutputFilename" = "8:Debug\\WarThunderDDL_v2.1.1.msi"
     "PackageFilesAs" = "3:2"
     "PackageFileSize" = "3:-2147483648"
     "CabType" = "3:1"
@@ -1159,7 +1165,7 @@
     "DisplayName" = "8:Release"
     "IsDebugOnly" = "11:FALSE"
     "IsReleaseOnly" = "11:TRUE"
-    "OutputFilename" = "8:..\\dist\\WarThunderDDL_v2.1.0.msi"
+    "OutputFilename" = "8:..\\dist\\WarThunderDDL_v2.1.1.msi"
     "PackageFilesAs" = "3:2"
     "PackageFileSize" = "3:-2147483648"
     "CabType" = "3:1"
@@ -1187,6 +1193,26 @@
     }
     "File"
     {
+        "{1FB2D0AE-D3B9-43D4-B9DD-F88EC61E35DE}:_80E949FB1046DE29C0B4E0A9B682FCF9"
+        {
+        "SourcePath" = "8:..\\assets\\icons\\favicon.ico"
+        "TargetName" = "8:favicon.ico"
+        "Tag" = "8:"
+        "Folder" = "8:_APPFOLDER"
+        "Condition" = "8:"
+        "Transitive" = "11:FALSE"
+        "Vital" = "11:TRUE"
+        "ReadOnly" = "11:FALSE"
+        "Hidden" = "11:FALSE"
+        "System" = "11:FALSE"
+        "Permanent" = "11:FALSE"
+        "SharedLegacy" = "11:FALSE"
+        "PackageAs" = "3:1"
+        "Register" = "3:1"
+        "Exclude" = "11:FALSE"
+        "IsDependency" = "11:FALSE"
+        "IsolateTo" = "8:"
+        }
         "{1FB2D0AE-D3B9-43D4-B9DD-F88EC61E35DE}:_2DB0BBBE40943DDB9E0F6CD64167BB09"
         {
         "SourcePath" = "8:..\\build\\app\\assets\\fonts\\youai-mushou-yuanti-M.ttf"
@@ -5390,18 +5416,18 @@
     {
     "Name" = "8:Microsoft Visual Studio"
     "ProductName" = "8:WarThunderDDL"
-    "ProductCode" = "8:{B8366F87-BF9D-4340-B1AC-6BA541CBB91C}"
-    "PackageCode" = "8:{8223B1C0-1E26-412E-AD36-81FF4C1CFF24}"
+    "ProductCode" = "8:{79B5D77C-EE26-4A39-A77A-324C9283A6FA}"
+    "PackageCode" = "8:{5269613B-A0EF-41D9-83C4-A0F21274DA8E}"
     "UpgradeCode" = "8:{A1D2C3B4-5E6F-4A7B-8C9D-0E1F2A3B4C5D}"
     "RestartWWWService" = "11:FALSE"
     "RemovePreviousVersions" = "11:TRUE"
     "DetectNewerInstalledVersion" = "11:TRUE"
     "InstallAllUsers" = "11:FALSE"
-    "ProductVersion" = "8:2.1.0"
+    "ProductVersion" = "8:2.1.1"
     "Manufacturer" = "8:WarThunderDDL"
     "ARPHELPTELEPHONE" = "8:"
     "ARPHELPLINK" = "8:"
-    "Title" = "8:WarThunderDDL 2.1.0 Installer"
+    "Title" = "8:WarThunderDDL 2.1.1 Installer"
     "Subject" = "8:War Thunder CDK Workbench"
     "ARPCONTACT" = "8:WarThunderDDL"
     "Keywords" = "8:"
@@ -5465,7 +5491,7 @@
         "Target" = "8:_BAB893746382183D6EEAFB122ED210DD"
         "Folder" = "8:_PROGRAMMENU_CHILD"
         "WorkingFolder" = "8:_APPFOLDER"
-        "Icon" = "8:"
+        "Icon" = "8:_80E949FB1046DE29C0B4E0A9B682FCF9"
         "Feature" = "8:"
         }
         "{970C0BB2-C7D0-45D7-ABFA-7EC378858BC0}:_SHORTCUT_DESKTOP"
@@ -5479,7 +5505,7 @@
         "Target" = "8:_BAB893746382183D6EEAFB122ED210DD"
         "Folder" = "8:_DESKTOPFOLDER"
         "WorkingFolder" = "8:_APPFOLDER"
-        "Icon" = "8:"
+        "Icon" = "8:_80E949FB1046DE29C0B4E0A9B682FCF9"
         "Feature" = "8:"
         }
     }

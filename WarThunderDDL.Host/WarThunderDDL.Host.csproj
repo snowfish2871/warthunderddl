@@ -7,6 +7,7 @@
     <PlatformTarget>x64</PlatformTarget>
     <AssemblyName>WarThunderDDL</AssemblyName>
     <RootNamespace>WarThunderDDL</RootNamespace>
+    <ApplicationIcon>..\assets\icons\favicon.ico</ApplicationIcon>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <OutputPath>..\build\app\</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>

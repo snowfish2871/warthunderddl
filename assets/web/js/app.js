@@ -10,6 +10,7 @@ const NAV = [
   ]},
   { label: '资料库', items: [
     { page: 'tech', text: '科技树', icon: 'list' },
+    { page: 'hidden', text: '隐藏载具', icon: 'eye' },
     { page: 'stats', text: '数值资料', icon: 'chart' },
     { page: 'munitions', text: '弹药库', icon: 'rocket' },
     { page: 'skins', text: '涂装工坊', icon: 'palette' }
@@ -61,7 +62,7 @@ function renderSideCard() {
 }
 function updateTitlebar() {
   const sub = $('#tbSub'); if (!sub) return;
-  if (!state.dotnetVersion && !state.gameVersion) { sub.textContent = 'WAR THUNDER CDK · WORKBENCH ' + (state.version || '2.1.0'); return; }
+  if (!state.dotnetVersion && !state.gameVersion) { sub.textContent = 'WAR THUNDER CDK · WORKBENCH ' + (state.version || '2.1.1'); return; }
   const bits = ['.NET ' + (state.dotnetVersion || '—'), 'Python ' + (state.pythonVersion || '…'), t('游戏') + ' ' + (state.gameVersion || '…')];
   sub.innerHTML = bits.map(function(b){ return '<span>' + esc(b) + '</span>'; }).join('<span class="tb-dot">·</span>');
   sub.title = 'CDK ' + (state.cdkVersion || '—') + ' · rev ' + (state.cdkRev || 'unknown');

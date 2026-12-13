@@ -8,7 +8,7 @@ const escAttr = esc;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 const state = {
-  page: 'home', version: '2.1.0', toolRoot: '', assetDir: '', github: 'https://github.com/snowfish2871/warthunderddl',
+  page: 'home', version: '2.1.1', toolRoot: '', assetDir: '', github: 'https://github.com/snowfish2871/warthunderddl',
   config: {}, issues: [], cache: {}, backendReady: false,
   dotnetVersion: '', pythonVersion: '', gameVersion: '', cdkVersion: '', cdkRev: '',
   memes: null, memeIndex: 0, memeFirst: false, memeTimer: null,
@@ -86,7 +86,14 @@ const EN = {
   '武器与弹药':'Weapons & ammo','装甲':'Armour','系统':'Systems','筛选全部字段':'Filter all fields',
   '已关联环境':'Linked environment','输出':'Output','游戏':'Game','运行时':'Runtime','换一批':'Shuffle','战雷梗图':'War Thunder memes',
   '社区表情包':'Community meme deck','每 10 秒自动换一张，鼠标悬停暂停':'Auto-advances every 10 s, pauses on hover',
-  '上一张':'Previous','下一张':'Next','点击缩略图切换':'Click a thumbnail to switch','加载梗图中…':'Loading memes…'
+  '上一张':'Previous','下一张':'Next','点击缩略图切换':'Click a thumbnail to switch','加载梗图中…':'Loading memes…',
+  '项':'items','共':'Total','未标注':'Unmarked',
+  '隐藏载具':'Hidden vehicles','未收录进科技树的载具与其他隐藏单位；可按名称、类型、国家筛选':'Vehicles and other hidden units that are not in the tech tree; filter by name, type or country',
+  '搜索载具名称 / ID':'Search vehicle name / ID','正在读取未收录载具':'Loading hidden vehicles',
+  '首次打开会扫描游戏单位文件与本地化名称，约需 1–3 秒':'The first open scans unit files and localized names (about 1–3 seconds)',
+  '没有符合筛选条件的隐藏载具':'No hidden vehicles match these filters','未收录总数':'unlisted total',
+  '这些单位存在于游戏数据中，但未出现在 config/shop.blk 科技树里；缩略图缺失时显示占位图标':'These units exist in game data but are not in the config/shop.blk tech tree; a placeholder icon is shown when no preview exists',
+  '隐藏载具加载失败':'Failed to load hidden vehicles','有单位标签':'Tagged unit','未收录':'Unlisted'
 };
 function t(zh, vars) {
   let s = (state.lang === 'en' && EN[zh]) ? EN[zh] : zh;

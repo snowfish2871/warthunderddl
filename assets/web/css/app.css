@@ -703,6 +703,19 @@ html[data-theme="firefly"] .theme-toggle .ico-sun{display:block}
 .tree-children{display:grid;grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:12px;margin-top:10px}
 .tree-children .tree-node{max-width:174px}
 
+/* ---------- hidden / unlisted vehicles ---------- */
+.hidden-shell{min-height:calc(100vh - 250px)}
+.hidden-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(166px,1fr));gap:15px;padding:20px 18px;align-content:start}
+.hidden-grid .tree-node{width:100%;max-width:none}
+.hidden-grid .tn-art{height:82px}
+.hidden-grid .tn-art > svg{width:34px;height:34px}
+.hidden-grid .tn-txt b{font-size:11px}
+.hidden-grid .tn-txt small{font-size:8.5px}
+.tn-kind{position:absolute;left:5px;bottom:5px;display:inline-flex;align-items:center;gap:3px;font-style:normal;
+  font-size:8px;font-weight:600;letter-spacing:.2px;padding:1px 5px;border-radius:5px;
+  background:rgba(7,10,15,.72);border:1px solid rgba(255,255,255,.14);color:#bbd8e8;backdrop-filter:blur(4px)}
+.tn-kind svg{width:9px;height:9px;stroke-width:2}
+
 /* ---------- tech detail modal ---------- */
 .tech-detail{display:flex;gap:22px;align-items:flex-start}
 .td-preview{flex:0 0 300px;height:184px;border-radius:14px;border:1px solid var(--stroke);display:grid;place-items:center;overflow:hidden;

@@ -1364,6 +1364,108 @@ PAGES.tech = {
   }
 };
 
+/* ============================ HIDDEN VEHICLES ============================ */
+const HIDDEN_KINDS = ['全部', '坦克', '飞机', '直升机', '舰船', '其他'];
+function hiddenState() {
+  if (!state.hidden) state.hidden = { rows: [], loading: false, q: '', kind: '全部', country: '全部', page: 1, pageSize: 36, total: 0, allTotal: 0, pages: 1, error: '' };
+  return state.hidden;
+}
+function hiddenKindIcon(kind) {
+  if (kind === '坦克') return 'tank';
+  if (kind === '舰船') return 'ship';
+  if (kind === '飞机' || kind === '直升机') return 'plane';
+  return 'box';
+}
+function hiddenCard(r) {
+  const art = r.preview ? '<img loading="lazy" src="' + escAttr(r.preview) + '" alt="">' : icon(hiddenKindIcon(r.kind), 34);
+  const sub = (r.country ? r.country + ' · ' : '') + (r.name_en && r.name_en !== r.name ? r.name_en : r.id);
+  return '<button type="button" class="tree-node hidden-card" data-unit="' + escAttr(r.id) + '">' +
+    '<span class="tn-art">' + art + '<span class="tn-kind">' + icon(hiddenKindIcon(r.kind), 11) + esc(r.kind) + '</span></span>' +
+    '<span class="tn-txt"><b>' + esc(r.name) + '</b><small>' + esc(sub) + '</small></span></button>';
+}
+function renderHiddenPager() {
+  const s = hiddenState();
+  const pages = Math.max(1, s.pages || 1);
+  const info = $('#hiddenInfo'), num = $('#hiddenPageNum'), prev = $('#hiddenPrev'), next = $('#hiddenNext');
+  if (info) info.textContent = s.total ? ('第 ' + ((s.page - 1) * s.pageSize + 1) + '–' + Math.min(s.total, s.page * s.pageSize) + ' 项 / 共 ' + fmt.int(s.total) + ' 项') : '0 项';
+  if (num) num.textContent = s.page + ' / ' + pages;
+  if (prev) prev.disabled = s.page <= 1;
+  if (next) next.disabled = s.page >= pages;
+}
+function renderHidden() {
+  const s = hiddenState();
+  const box = $('#hiddenBody'); if (!box) return;
+  const count = $('#hiddenCount'); if (count) count.textContent = fmt.int(s.total || 0) + ' ' + t('项');
+  if (s.loading) { box.innerHTML = '<div class="tree-loading"><span class="spin"></span><b>' + t('正在读取未收录载具') + '</b><div class="hint">' + t('首次打开会扫描游戏单位文件与本地化名称，约需 1–3 秒') + '</div></div>'; renderHiddenPager(); return; }
+  if (s.error) {
+    box.innerHTML = '<div class="empty" style="padding:52px">' + icon('alert', 34) + '<div>' + esc(s.error) + '</div><button class="btn primary sm mt12" id="hiddenRetry">' + icon('refresh', 14) + t('重试') + '</button></div>';
+    const b = $('#hiddenRetry'); if (b) b.addEventListener('click', loadHidden);
+    renderHiddenPager(); return;
+  }
+  if (!s.rows.length) {
+    box.innerHTML = '<div class="empty" style="padding:52px">' + icon('eye', 36) + '<div>' + t('没有符合筛选条件的隐藏载具') + '</div></div>';
+    renderHiddenPager(); return;
+  }
+  box.innerHTML = '<div class="hidden-grid">' + s.rows.map(hiddenCard).join('') + '</div>' +
+    '<div class="tree-foot"><span>' + t('共') + ' ' + fmt.int(s.total) + ' ' + t('项') + ' · ' + t('未收录总数') + ' ' + fmt.int(s.allTotal) + '</span><span class="hint">' + t('这些单位存在于游戏数据中，但未出现在 config/shop.blk 科技树里；缩略图缺失时显示占位图标') + '</span></div>';
+  $$('.hidden-card', box).forEach(function(el){ el.addEventListener('click', function(){ hiddenOpen(el.dataset.unit); }); });
+  renderHiddenPager();
+}
+async function loadHidden() {
+  const s = hiddenState();
+  s.loading = true; s.error = ''; renderHidden();
+  try {
+    const d = await bq('hidden.get', { q: s.q, kind: s.kind, country: s.country, page: s.page, page_size: s.pageSize }, 180000);
+    s.rows = d.rows || []; s.total = d.total || 0; s.allTotal = d.all_total || 0;
+    s.page = d.page || 1; s.pages = d.pages || 1;
+  } catch (e) {
+    s.rows = []; s.total = 0; s.allTotal = 0; s.error = e.message || String(e);
+    toast(t('隐藏载具加载失败') + '：' + s.error, 'err');
+  }
+  s.loading = false; renderHidden();
+}
+function hiddenOpen(id) {
+  const s = hiddenState();
+  const n = (s.rows || []).find(function(x){ return x.id === id; }); if (!n) return;
+  const body = '<div class="tech-detail">' +
+    '<div class="td-preview">' + (n.preview ? '<img src="' + escAttr(n.preview) + '" alt="">' : icon(hiddenKindIcon(n.kind), 60)) + '</div>' +
+    '<div class="td-meta"><h3>' + esc(n.name) + '</h3><div class="td-en">' + esc(n.name_en || '') + '</div>' +
+    '<div class="td-badges"><span class="badge">' + esc(n.kind) + '</span>' + (n.country ? '<span class="badge">' + esc(n.country) + '</span>' : '') + (n.tagged ? '<span class="badge blue">' + t('有单位标签') + '</span>' : '<span class="badge amber">' + t('未收录') + '</span>') + '</div>' +
+    '<div class="td-id mono">' + esc(n.id) + '</div>' +
+    '<div class="row mt12" style="flex-wrap:wrap"><button class="btn primary sm" id="hiddenStats">' + icon('chart', 14) + t('查看数值资料') + '</button><button class="btn sm" id="hiddenSkin">' + icon('palette', 14) + t('导出涂装模板') + '</button></div></div></div>';
+  const modal = openModal({ title: t('隐藏载具'), icon: 'eye', subtitle: n.id, width: 'wide', body: body, actions: [{ label: t('关闭') }] });
+  const st = $('#hiddenStats', modal.el); if (st) st.addEventListener('click', function(){
+    state.statsAsset = { name: n.id, kind: n.kind, country: n.country, pack: '' };
+    state.stats = null; state.statsTab = 'vehicle'; modal.close(); navigate('stats');
+  });
+  const sk = $('#hiddenSkin', modal.el); if (sk) sk.addEventListener('click', function(){ modal.close(); exportSkinTemplate(n.id); });
+}
+PAGES.hidden = {
+  render: function() {
+    const s = hiddenState();
+    const countries = ['全部', '未标注'].concat(TECH_COUNTRIES);
+    return '<div class="page">' + pageHead('eye', t('隐藏载具'), t('未收录进科技树的载具与其他隐藏单位；可按名称、类型、国家筛选'),
+      '<button class="btn ghost sm" id="hiddenRefresh">' + icon('refresh', 14) + t('刷新') + '</button>') +
+      '<div class="card tree-shell hidden-shell"><div class="toolbar tech-toolbar">' +
+      '<div class="search" style="flex:1;max-width:360px"><span>' + icon('search', 14) + '</span><input class="input" id="hiddenQ" placeholder="' + t('搜索载具名称 / ID') + '" value="' + escAttr(s.q) + '"></div>' +
+      '<div class="field"><span>' + t('类型') + '</span><select class="select" id="hiddenKind">' + HIDDEN_KINDS.map(function(k){ return '<option' + (s.kind === k ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><span>' + t('国家') + '</span><select class="select" id="hiddenCountry">' + countries.map(function(c){ return '<option' + (s.country === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></div>' +
+      '<div class="spacer"></div><div class="result-count" id="hiddenCount"></div></div>' +
+      '<div id="hiddenBody"><div class="tree-loading"><span class="spin"></span><b>' + t('正在读取未收录载具') + '</b></div></div>' +
+      '<div class="pager"><span class="pinfo" id="hiddenInfo">—</span><button class="pbtn" id="hiddenPrev">' + icon('left', 14) + '</button><span class="pnum" id="hiddenPageNum">1</span><button class="pbtn" id="hiddenNext">' + icon('right', 14) + '</button></div></div></div>';
+  },
+  mount: function() {
+    const s = hiddenState();
+    $('#hiddenRefresh').addEventListener('click', loadHidden);
+    $('#hiddenQ').addEventListener('input', debounce(function(e){ s.q = e.target.value.trim(); s.page = 1; loadHidden(); }, 220));
+    $('#hiddenKind').addEventListener('change', function(){ s.kind = this.value; s.page = 1; loadHidden(); });
+    $('#hiddenCountry').addEventListener('change', function(){ s.country = this.value; s.page = 1; loadHidden(); });
+    $('#hiddenPrev').addEventListener('click', function(){ if (s.page > 1) { s.page--; loadHidden(); } });
+    $('#hiddenNext').addEventListener('click', function(){ if (s.page < s.pages) { s.page++; loadHidden(); } });
+    loadHidden();
+  }
+};
+
 /* ============================ SKIN WORKSHOP ============================ */
 function skinsState() {
   if (!state.skins) state.skins = { rows: [], root: '', count: 0, loading: false, q: '', selected: null, totalTextures: 0 };
