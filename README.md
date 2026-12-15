@@ -4,7 +4,7 @@
 > 界面参考 **WinUI 3 / Fluent Design**，默认字体为「有爱魔兽圆体-M」。
 
 [![GitHub](https://img.shields.io/badge/GitHub-snowfish2871%2Fwarthunderddl-181717?logo=github)](https://github.com/snowfish2871/warthunderddl)
-[![Release](https://img.shields.io/badge/Release-v2.1.0-4f8cff)](https://github.com/snowfish2871/warthunderddl/releases)
+[![Release](https://img.shields.io/badge/Release-v2.1.2-4f8cff)](https://github.com/snowfish2871/warthunderddl/releases)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-3da639)](LICENSE)
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
 [![WebView2](https://img.shields.io/badge/WebView2-Edge-0f6cbd?logo=microsoftedge)](https://developer.microsoft.com/microsoft-edge/webview2/)
@@ -52,7 +52,7 @@ WarThunderDDL（War Thunder CDK 中文工作台）是一个面向 **War Thunder 
 - **全中文**：界面、资产类型、载具分类、弹药/装甲字段均提供中文标签。
 - **现代 UI**：Fluent / WinUI 3 风格暗色界面，自绘标题栏、圆角卡片、流畅动效。
 - **真实数据**：资产目录、弹药索引、载具数值全部直接解析游戏与 CDK 文件。
-- **不修改游戏**：只读游戏目录；中文注入只作用于 CDK 查看器/编辑器进程。
+- **不修改游戏本体**：只读游戏客户端；中文注入只作用于 CDK 查看器/编辑器进程。首次注入会在 CDK 字体目录部署中文字体（原字体备份为 `*.ttf.orig`）。
 - **开箱即用**：内置 Python 运行时、导出器、Blender 插件与中文注入组件。
 
 ---
@@ -199,7 +199,7 @@ WarThunderDDL（War Thunder CDK 中文工作台）是一个面向 **War Thunder 
 
 ### 安装包（MSI）
 
-从 [Releases](https://github.com/snowfish2871/warthunderddl/releases) 下载 `WarThunderDDL_v2.1.0.msi`，双击后按向导安装。
+从 [Releases](https://github.com/snowfish2871/warthunderddl/releases) 下载 `WarThunderDDL_v2.1.2.msi`，双击后按向导安装。
 
 - 安装到当前用户目录：`%LOCALAPPDATA%\Programs\WarThunderDDL`，无需管理员权限。
 - 自动创建**桌面快捷方式**和**开始菜单 → WarThunderDDL**。
@@ -216,7 +216,7 @@ WarThunderDDL（War Thunder CDK 中文工作台）是一个面向 **War Thunder 
 
 ### 源码包
 
-下载 `WarThunderDDL_v2.1.0_src.zip`，用 Visual Studio 打开根目录的 `WarThunderDDL.sln` 即可构建。源码包不包含构建产物、内置 Python 运行时和中文注入二进制，详见 [从源码构建](#从源码构建)。
+下载 `WarThunderDDL_v2.1.2_src.zip`，用 Visual Studio 打开根目录的 `WarThunderDDL.sln` 即可构建。源码包不包含构建产物、内置 Python 运行时和中文注入二进制，详见 [从源码构建](#从源码构建)。
 
 ---
 
@@ -373,10 +373,11 @@ WarThunderDDL（War Thunder CDK 中文工作台）是一个面向 **War Thunder 
 设置 → 中文注入（默认开启）。启动资产查看器/关卡编辑器/任务编辑器时：
 
 - 若 `tools/inject/injector.exe` 与 `tools/inject/cdktrans.dll` 存在，会以挂起方式启动并注入 DLL；
+- 启动前会把 `tools/inject/cjk.ttf` 部署到 CDK 字体目录（`dagor_cdk/commonData/fonts` 下的 `roboto-regular.ttf`、`roboto-bold.ttf`、`jetbrains-mono-nl-regular.ttf`）；首次替换时把原字体备份为 `*.ttf.orig`。任务编辑器依赖该字体文件显示中文，资产查看器还会由 DLL 在内存中替换字体；
 - 否则以普通模式启动，不影响程序本身；
 - `dict.tsv` / `phrases.tsv` 可在 `tools/inject` 下自行补充词条。
 
-中文注入只作用于 CDK 进程，不改动 `assetViewer2-dev.exe` / `daEditor3x-dev.exe` 文件本身。
+中文注入只作用于 CDK 进程，不改动 `assetViewer2-dev.exe` / `daEditor3x-dev.exe` 文件本身；字体部署只修改 CDK 工具目录的字体文件，并保留原始备份。
 
 ---
 
@@ -397,7 +398,7 @@ WarThunderDDL（War Thunder CDK 中文工作台）是一个面向 **War Thunder 
 
 ## 从源码构建
 
-源码包 `WarThunderDDL_v2.1.0_src.zip` 可直接用 Visual Studio 打开根目录的 `WarThunderDDL.sln`。
+源码包 `WarThunderDDL_v2.1.2_src.zip` 可直接用 Visual Studio 打开根目录的 `WarThunderDDL.sln`。
 
 ### 环境
 
@@ -436,7 +437,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ./build.ps1
 & "$env:ProgramFiles\Microsoft Visual Studio\18\Community\Common7\IDE\devenv.com" .\setup\WarThunderDDL.Setup.vdproj /Build Release
 ```
 
-生成结果：`dist\WarThunderDDL_v2.1.0.msi` 与启动引导 `dist\setup.exe`。
+生成结果：`dist\WarThunderDDL_v2.1.2.msi` 与启动引导 `dist\setup.exe`。
 
 > 生成 MSI 前需先运行 `build.ps1`，并确认 `build/app/tools/python` 与 `build/app/tools/inject` 已就位。源码仓库不包含这两项二进制运行时：可从已安装版本或二进制发布包复制；缺少时 `package.ps1` 会明确报错。
 
@@ -458,8 +459,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ./package-src.ps1  # 纯源�
 
 产物：
 
-- `dist/WarThunderDDL_v2.1.0.msi`（安装包，自动生成桌面与开始菜单快捷方式）
-- `dist/WarThunderDDL_v2.1.0_src.zip`（可用 VS 直接打开）
+- `dist/WarThunderDDL_v2.1.2.msi`（安装包，自动生成桌面与开始菜单快捷方式）
+- `dist/WarThunderDDL_v2.1.2_src.zip`（可用 VS 直接打开）
 
 ---
 
@@ -515,8 +516,9 @@ LICENSE                      GPL-3.0
 
 ## 数据安全与免责声明
 
-- 工具**只读** War Thunder 游戏目录，不会修改、删除或替换游戏文件。
+- 工具**只读** War Thunder 游戏本体，不会修改、删除或替换游戏客户端文件。
 - 不读取游戏内存，不注入游戏进程；中文注入只作用于 CDK 查看器/编辑器。
+- 首次启动中文注入时，会把 `cjk.ttf` 部署到 `WarThunderCDK/dagor_cdk/commonData/fonts/`（原字体备份为 `*.ttf.orig`），仅影响 CDK 工具目录，用于让 CDK 界面显示中文。
 - 导出的模型、贴图、数值仅用于学习、研究与个人创作；请勿重新分发游戏资源。
 - War Thunder、WarThunderCDK、Dagor Engine 版权归 **Gaijin Entertainment** 所有。
 - 本项目与 Gaijin Entertainment 无关联，未获其官方背书。
@@ -525,7 +527,7 @@ LICENSE                      GPL-3.0
 
 ## 账号安全与官方沟通记录
 
-本项目在开发与测试期间进行了大量资产读取、模型与地图导出、CDK 启动和中文注入测试；测试账号累计进行了约一个半月的正常游玩。截至 v2.0.3，未出现账号封禁、限制或处罚。工具只读游戏文件，中文注入只作用于 WarThunderCDK 的查看器/编辑器进程，不修改游戏客户端。
+本项目在开发与测试期间进行了大量资产读取、模型与地图导出、CDK 启动和中文注入测试；测试账号累计进行了约一个半月的正常游玩。截至 v2.1.2，未出现账号封禁、限制或处罚。工具只读游戏文件，中文注入只作用于 WarThunderCDK 的查看器/编辑器进程，不修改游戏客户端。
 
 但需要明确：**上述测试结果不构成 Gaijin 的官方许可，也不能理解为“绝对不会封禁”的保证。** 从公开的最终用户协议（EULA / User Agreement）文本看，没有条款明确允许或明确禁止“只读解析游戏文件 + 向 CDK 工具进程注入中文 DLL”这一具体行为；官方客服回复则援引用户协议称“修改游戏客户端文件被禁止，可能导致永久封禁”，同时说明任何 mod 的安装风险由玩家自行承担，官方不会为第三方工具提供咨询或背书。
 
@@ -552,7 +554,7 @@ LICENSE                      GPL-3.0
 默认安装目录和默认导出目录都在当前用户目录下，通常可直接写入；如果手动把输出目录改到受保护目录（例如 `Program Files` 或游戏安装目录），请换回用户目录（如「文档」）再试。
 
 **启动编辑器没有中文**  
-确认设置中「中文注入」已开启，且 `tools/inject/cdktrans.dll`、`injector.exe`、`dict.tsv` 存在；部分 CDK 版本 RVA 不同，需要重新编译 hook。
+确认设置中「中文注入」已开启，且 `tools/inject/cdktrans.dll`、`injector.exe`、`dict.tsv`、`cjk.ttf` 存在；工作台启动前会自动把 `cjk.ttf` 部署到 CDK 字体目录。若提示无法写入 CDK 字体目录，请给该目录写权限或手动复制字体并保留 `.orig` 备份。部分 CDK 版本 RVA 不同，需要重新编译 hook。
 
 **找不到 CDK / 编辑器**  
 在设置中重新选择游戏目录与 CDK 目录，点「检测 CDK」。CDK 目录下应存在 `dagor_cdk/windows-x86_64/assetViewer2-dev.exe` 与 `application.blk`。
@@ -572,6 +574,17 @@ LICENSE                      GPL-3.0
 ---
 
 ## 版本历史
+
+### v2.1.2
+
+- 修复中文注入后界面显示黑色菱形问号（tofu）的问题：安装包补带 `cjk.ttf`。
+- 启动注入前自动把 `cjk.ttf` 部署到 CDK 字体目录（首次备份原字体为 `*.ttf.orig`），修复任务编辑器/关卡编辑器中文不显示。
+- 注入 DLL 支持对任意 TTF/OTF 字体重定向，并在内存字体加载时替换为 `cjk.ttf`，资产查看器无需替换 CDK 字体也可显示中文。
+- CDK 检查新增 `cjk.ttf` 组件校验。
+
+### v2.1.1
+
+- 新增「隐藏载具」页面与工作台应用图标。
 
 ### v2.1.0
 
@@ -641,4 +654,4 @@ Blacktea、魈宝爆炒W、aaa长钉批发、阿梅立卡、清凛
 ---
 
 **仓库**：<https://github.com/snowfish2871/warthunderddl>  
-**版本**：2.1.0 · **构建**：C++/CLI + .NET 10 + WebView2 · **界面**：WinUI 3 / Fluent 风格
+**版本**：2.1.2 · **构建**：C++/CLI + .NET 10 + WebView2 · **界面**：WinUI 3 / Fluent 风格

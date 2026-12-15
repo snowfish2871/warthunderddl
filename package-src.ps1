@@ -1,7 +1,7 @@
 ﻿$ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Dist = Join-Path $Root 'dist'
-$Version = '2.1.1'
+$Version = '2.1.2'
 $Name = 'WarThunderDDL_v' + $Version + '_src'
 $Stage = Join-Path $Dist $Name
 if (-not (Test-Path (Join-Path $Root 'WarThunderDDL.sln'))) { throw 'WarThunderDDL.sln missing' }

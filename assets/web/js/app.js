@@ -62,7 +62,7 @@ function renderSideCard() {
 }
 function updateTitlebar() {
   const sub = $('#tbSub'); if (!sub) return;
-  if (!state.dotnetVersion && !state.gameVersion) { sub.textContent = 'WAR THUNDER CDK · WORKBENCH ' + (state.version || '2.1.1'); return; }
+  if (!state.dotnetVersion && !state.gameVersion) { sub.textContent = 'WAR THUNDER CDK · WORKBENCH ' + (state.version || '2.1.2'); return; }
   const bits = ['.NET ' + (state.dotnetVersion || '—'), 'Python ' + (state.pythonVersion || '…'), t('游戏') + ' ' + (state.gameVersion || '…')];
   sub.innerHTML = bits.map(function(b){ return '<span>' + esc(b) + '</span>'; }).join('<span class="tb-dot">·</span>');
   sub.title = 'CDK ' + (state.cdkVersion || '—') + ' · rev ' + (state.cdkRev || 'unknown');

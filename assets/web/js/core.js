@@ -8,7 +8,7 @@ const escAttr = esc;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 const state = {
-  page: 'home', version: '2.1.1', toolRoot: '', assetDir: '', github: 'https://github.com/snowfish2871/warthunderddl',
+  page: 'home', version: '2.1.2', toolRoot: '', assetDir: '', github: 'https://github.com/snowfish2871/warthunderddl',
   config: {}, issues: [], cache: {}, backendReady: false,
   dotnetVersion: '', pythonVersion: '', gameVersion: '', cdkVersion: '', cdkRev: '',
   memes: null, memeIndex: 0, memeFirst: false, memeTimer: null,
@@ -226,4 +226,3 @@ function initTheme() {
   const btn = document.getElementById('themeToggle');
   if (btn) btn.addEventListener('click', toggleTheme);
 }
-

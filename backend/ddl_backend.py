@@ -353,7 +353,7 @@ def cache_info(params):
 
 
 def ping(params):
-    return {"ok": True, "pong": True, "version": "2.1.1", "python": platform.python_version(), "root": str(ROOT)}
+    return {"ok": True, "pong": True, "version": "2.1.2", "python": platform.python_version(), "root": str(ROOT)}
 
 
 
@@ -1108,7 +1108,7 @@ HANDLERS = {
 
 
 def main() -> int:
-    emit({"event": "backend.ready", "version": "2.1.1", "python": platform.python_version(), "root": str(ROOT)})
+    emit({"event": "backend.ready", "version": "2.1.2", "python": platform.python_version(), "root": str(ROOT)})
     for raw in sys.stdin:
         raw = raw.strip()
         if not raw:

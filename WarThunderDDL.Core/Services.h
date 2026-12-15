@@ -44,6 +44,7 @@ namespace WarThunderDDL {
         static String^ FindX64dbg();
         static String^ FindPython(String^ toolRoot);
         static List<String^>^ CheckCdk(String^ cdk, String^ gameDir, String^ toolRoot);
+        static bool EnsureCjkFonts(String^ cdk, String^ toolRoot, String^% message);
         static int CountEntries(String^ dir);
     };
 

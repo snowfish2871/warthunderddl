@@ -3,7 +3,7 @@ $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $App = Join-Path $Root 'build\app'
 $Dist = Join-Path $Root 'dist'
 $Setup = Join-Path $Root 'setup\WarThunderDDL.Setup.vdproj'
-$Version = '2.1.1'
+$Version = '2.1.2'
 $Name = 'WarThunderDDL_v' + $Version
 $Msi = Join-Path $Dist ($Name + '.msi')
 
@@ -17,6 +17,7 @@ $required = @(
     'tools\inject\injector.exe',
     'tools\inject\cdktrans.dll',
     'tools\inject\dict.tsv',
+    'tools\inject\cjk.ttf',
     'tools\exporter\export_dag.py'
 )
 foreach ($rel in $required) {

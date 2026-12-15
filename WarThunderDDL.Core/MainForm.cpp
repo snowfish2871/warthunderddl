@@ -375,8 +375,13 @@ namespace WarThunderDDL {
         String^ injector = ToolPath("tools/inject/injector.exe");
         String^ dll = ToolPath("tools/inject/cdktrans.dll");
         if (cfg->InjectChinese && File::Exists(injector) && File::Exists(dll)) {
+            String^ fontMsg = "";
+            if (!Paths::EnsureCjkFonts(cdk, Paths::ToolRoot(), fontMsg)) {
+                ReplyErr(id, "中文注入准备失败：" + fontMsg);
+                return;
+            }
             ProcessLauncher::LaunchInjectedAsync(injector, dll, exe, args, cdk, label, this);
-            ReplyOk(id, "{\"mode\":\"injected\",\"exe\":" + JsonUtil::Quote(exe) + ",\"label\":" + JsonUtil::Quote(label) + "}");
+            ReplyOk(id, "{\"mode\":\"injected\",\"font\":" + JsonUtil::Quote(fontMsg) + ",\"exe\":" + JsonUtil::Quote(exe) + ",\"label\":" + JsonUtil::Quote(label) + "}");
         } else {
             String^ err = "";
             int pid = ProcessLauncher::LaunchPlain(exe, args, cdk, err);
@@ -402,7 +407,7 @@ namespace WarThunderDDL {
 
     void MainForm::Dispatch(String^ id, String^ method, String^ paramsJson) {
         if (method == "app.init" || method == "config.get") {
-            String^ data = "{\"version\":\"2.1.1\",\"runtime\":" + RuntimeJson(cfg->CdkDir) + ",\"config\":" + ConfigJson() +
+            String^ data = "{\"version\":\"2.1.2\",\"runtime\":" + RuntimeJson(cfg->CdkDir) + ",\"config\":" + ConfigJson() +
                 ",\"issues\":" + IssuesJson() +
                 ",\"cache\":" + CacheJson() +
                 ",\"toolRoot\":" + JsonUtil::Quote(Paths::ToolRoot()) +

@@ -238,11 +238,43 @@ namespace WarThunderDDL {
         if (!File::Exists(Path::Combine(inject, "cdktrans.dll"))) issues->Add("缺少汉化组件 cdktrans.dll");
         if (!File::Exists(Path::Combine(inject, "injector.exe"))) issues->Add("缺少汉化组件 injector.exe");
         if (!File::Exists(Path::Combine(inject, "dict.tsv"))) issues->Add("缺少汉化词典 dict.tsv");
+        if (!File::Exists(Path::Combine(inject, "cjk.ttf"))) issues->Add("缺少中文字体 cjk.ttf");
         String^ exporter = Path::Combine(toolRoot, "tools", "exporter", "export_dag.py");
         if (!File::Exists(exporter)) issues->Add("缺少数据导出器 export_dag.py");
         String^ python = Path::Combine(toolRoot, "tools", "python", "python.exe");
         if (!File::Exists(python)) issues->Add("缺少内置 Python 运行时");
         return issues;
+    }
+
+    bool Paths::EnsureCjkFonts(String^ cdk, String^ toolRoot, String^% message) {
+        message = "";
+        try {
+            if (String::IsNullOrWhiteSpace(cdk)) { message = "CDK 目录为空"; return false; }
+            String^ cjk = Path::Combine(toolRoot, "tools", "inject", "cjk.ttf");
+            if (!File::Exists(cjk)) { message = "缺少中文字体 cjk.ttf：" + cjk; return false; }
+            String^ fonts = Path::Combine(cdk, "dagor_cdk", "commonData", "fonts");
+            if (!Directory::Exists(fonts)) { message = "找不到 CDK 字体目录：" + fonts; return false; }
+            long long cjkLen = (gcnew FileInfo(cjk))->Length;
+            array<String^>^ names = gcnew array<String^> {
+                "roboto-regular.ttf", "roboto-bold.ttf", "jetbrains-mono-nl-regular.ttf"
+            };
+            int changed = 0;
+            for each (String^ name in names) {
+                String^ target = Path::Combine(fonts, name);
+                if (File::Exists(target) && (gcnew FileInfo(target))->Length == cjkLen) continue;
+                if (File::Exists(target)) {
+                    String^ backup = target + ".orig";
+                    if (!File::Exists(backup)) File::Copy(target, backup, false);
+                }
+                File::Copy(cjk, target, true);
+                changed++;
+            }
+            message = changed > 0 ? ("已部署中文字体（" + changed.ToString() + " 个）") : "中文字体已就绪";
+            return true;
+        } catch (Exception^ ex) {
+            message = "部署中文字体失败：" + ex->Message;
+            return false;
+        }
     }
 
     // --------------------------------------------------------- BackendClient
